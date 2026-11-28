@@ -109,7 +109,7 @@
   <header>
     <a class="zurueck" href="index.html">← Alle Werkzeuge</a>
     <h1>Bild-Tag-Generator für Shopify</h1>
-    <p class="terms">Aus einer Shopify-Bildadresse wird ein fertiges <code>&lt;img&gt;</code>-Tag mit <strong>srcset</strong> und <strong>sizes</strong>. Handys laden damit eine kleine Datei, große Bildschirme eine scharfe. Für Bilder im Text von Blogartikeln und Produktbeschreibungen.</p>
+    <p class="terms">Aus einer Shopify-Bildadresse wird ein fertiges Bild-Tag für Blogartikel und Produktbeschreibungen. Der Browser wählt die passende Datei für Bildbreite und Bildschirmauflösung. Mit einer eigenen Einstellung für unsere Zimt&amp;Pfeffer-Blogvorlage.</p>
   </header>
 
   <main class="grid">
@@ -131,36 +131,47 @@
       <div class="field">
         <label for="alt">Alt-Text</label>
         <input type="text" id="alt" placeholder="Was ist auf dem Bild zu sehen?" aria-describedby="alt-hint">
-        <p class="hint" id="alt-hint">Kurze Beschreibung für Screenreader und die Bildersuche.</p>
+        <p class="hint" id="alt-hint">Kurz beschreiben, was zu sehen ist, z. B. „Milchreis mit Apfelkompott und Zimtstange in einer Schale“. Keine Keyword-Liste.</p>
       </div>
+      <label class="check"><input type="checkbox" id="dekorativ"><span>Reines Schmuckbild ohne zusätzliche Information. Nur dann bleibt der Alt-Text leer.</span></label>
 
       <div class="row">
         <div class="field">
-          <label for="breite">Anzeigebreite</label>
+          <label for="breite">Maximale Anzeigebreite</label>
           <input type="number" id="breite" value="600" min="100" max="2000" step="10" inputmode="numeric" aria-describedby="breite-hint">
-          <p class="hint" id="breite-hint">In Pixeln, so breit steht das Bild am Computer.</p>
+          <p class="hint" id="breite-hint">In Pixeln. In schmalen Textspalten wird das Bild entsprechend kleiner.</p>
         </div>
         <div class="field">
           <label for="stil">Stil</label>
           <select id="stil"></select>
+          <p class="hint" id="stil-hint"></p>
         </div>
       </div>
 
-      <label class="check"><input type="checkbox" id="oben"><span>Das Bild steht ganz oben auf der Seite. Dann wird es sofort geladen statt erst beim Scrollen.</span></label>
+      <div class="field">
+        <label for="laden">Wo steht das Bild?</label>
+        <select id="laden">
+          <option value="lazy">Weiter unten im Text – beim Scrollen laden</option>
+          <option value="eager">Direkt sichtbar – sofort laden</option>
+          <option value="high">Wichtigstes großes Einstiegsbild – bevorzugt laden</option>
+        </select>
+        <p class="hint">Steht darüber bereits ein großes Banner, kann das Bild im Artikel meist beim Scrollen laden. Die höchste Priorität ist nur für das wichtigste Einstiegsbild gedacht.</p>
+      </div>
 
       <details>
         <summary>Feineinstellung für dein Theme</summary>
         <div class="row">
           <div class="field">
-            <label for="umbruch">Computer ab</label>
-            <input type="number" id="umbruch" value="769" min="320" max="2000" step="1" inputmode="numeric">
-          </div>
-          <div class="field">
-            <label for="rand">Rand am Handy</label>
+            <label for="rand">Seitliche Abstände zusammen</label>
             <input type="number" id="rand" value="34" min="0" max="200" step="1" inputmode="numeric">
           </div>
         </div>
-        <p class="hint">„Computer ab“ ist die Bildschirmbreite in Pixeln, ab der die Anzeigebreite gilt. „Rand am Handy“ ist der Platz links und rechts neben dem Text zusammen. Die Vorgaben passen zu den meisten Shopify-Themes.</p>
+        <p class="hint">34 px passen näherungsweise zu unserem Bloglayout. Die Bildbreite wird auch auf Tablets auf den eingestellten Höchstwert begrenzt. Andere Themes und schmale Produktspalten können andere Werte benötigen.</p>
+        <div class="field" style="margin-top:12px">
+          <label for="sizes">Eigene sizes-Angabe (optional)</label>
+          <input type="text" id="sizes" spellcheck="false" placeholder="Automatisch aus Breite, Stil und Abständen">
+          <p class="hint">Nur bei abweichendem Layout, z. B. einer halben Spaltenbreite am Desktop. Die Angabe beschreibt die tatsächliche Bildbreite; sie ändert das Layout nicht.</p>
+        </div>
       </details>
     </form>
 
@@ -174,7 +185,7 @@
       </div>
       <p class="wohin" id="wohin"></p>
       <dl class="fakten" id="fakten" hidden>
-        <div><dt>Original</dt><dd id="f-original">–</dd></div>
+        <div><dt>Geprüfte Bildgröße</dt><dd id="f-original">–</dd></div>
         <div><dt>Bildstufen</dt><dd id="f-stufen">–</dd></div>
       </dl>
       <div class="vorschau" id="vorschau" hidden>
@@ -185,7 +196,8 @@
   </main>
 
   <footer>
-    <p>Das Tag nutzt die Bildverkleinerung von Shopify über <code>?width=</code>. Breite und Höhe im Tag reservieren den Platz, damit der Text beim Laden nicht springt. Die Vorschau lädt das Bild direkt von Shopify, sonst wird nichts übertragen.</p>
+    <p>Das Tag nutzt die Bildverkleinerung von Shopify. Breite und Höhe reservieren den Bildplatz. Erst nach erfolgreicher Größenprüfung und mit Alt-Text oder bewusst gewähltem Schmuckbild lässt sich der Tag kopieren. Bildprüfung und Vorschau laden die angegebene Bildadresse; die Eingaben werden nicht an einen Generator-Server gesendet.</p>
+    <p>Für Bilder im Beschreibungstext, nicht als Ersatz für die Produktgalerie oder das Beitragsbanner. Nach dem Einfügen die Shopify-Vorschau am Computer und auf dem Handy prüfen. <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img">Hintergrund zu Bild-Tags</a> · <a href="https://shopify.dev/docs/api/liquid/filters/image_url">Shopify-Bildgrößen</a></p>
     <p>Ein kostenloses Werkzeug von <a href="https://zimtundpfeffer.com/">Zimt&amp;Pfeffer</a>, dem Gewürzladen in Berlin-Mitte mit Online-Shop für Zimt, Pfeffer, Rohkakao und Gewürzmischungen. Nicht von Shopify, wir nutzen es selbst für unseren Shop.</p>
     <p><a href="index.html">Alle Werkzeuge</a> · <a href="https://zimtundpfeffer.com/policies/legal-notice">Impressum</a> · <a href="https://zimtundpfeffer.com/policies/privacy-policy">Datenschutz</a></p>
   </footer>
@@ -194,110 +206,117 @@
 <script>
 'use strict';
 
-const LEITER = [360, 480, 600, 720, 900, 1200, 1600, 2000];
-
+const LEITER = [360, 480, 600, 720, 900, 1200, 1600, 2000, 2400, 3200, 4000];
 const STILE = {
   blog: [
-    ['Zentriert, abgerundet', 'display: block; max-width: 100%; height: auto; margin: 32px auto; border-radius: 16px;'],
-    ['80 % Breite, abgerundet', 'display: block; width: 80%; max-width: {W}px; height: auto; margin: 22px auto; border-radius: 12px;'],
-    ['Schlicht zentriert', 'display: block; max-width: 100%; height: auto; margin-left: auto; margin-right: auto;'],
-    ['Kein Stil', '']
+    { id: 'zp-blog', name: 'Zimt&Pfeffer Blogvorlage', klasse: 'zp-blogimage', fest: 600,
+      css: '', faktor: 1, hinweis: 'Nutzt das vorhandene Blog-CSS: 600 px, mittig, abgerundet. Nur innerhalb unserer Blogvorlage verwenden.' },
+    { id: 'mitte', name: 'Zentriert, abgerundet (eigenständig)', faktor: 1,
+      css: 'display: block; width: {W}px; max-width: 100%; height: auto; margin: 32px auto; border-radius: 16px;' },
+    { id: 'schmal', name: '80 % der Textbreite, abgerundet', faktor: 0.8,
+      css: 'display: block; width: 80%; max-width: {W}px; height: auto; margin: 22px auto; border-radius: 12px;' },
+    { id: 'schlicht', name: 'Schlicht zentriert', faktor: 1,
+      css: 'display: block; width: {W}px; max-width: 100%; height: auto; margin: 32px auto;' }
   ],
   produkt: [
-    ['Linksbündig, abgerundet', 'width: 100%; max-width: {W}px; height: auto; border-radius: 8px; margin: 12px 0;'],
-    ['Volle Spaltenbreite', 'width: 100%; height: auto; margin: 12px 0;'],
-    ['Zentriert, abgerundet', 'display: block; width: 100%; max-width: {W}px; height: auto; margin: 22px auto; border-radius: 12px;'],
-    ['Kein Stil', '']
+    { id: 'links', name: 'Linksbündig, abgerundet', faktor: 1,
+      css: 'display: block; width: {W}px; max-width: 100%; height: auto; border-radius: 8px; margin: 12px 0;' },
+    { id: 'mitte', name: 'Zentriert, abgerundet', faktor: 1,
+      css: 'display: block; width: {W}px; max-width: 100%; height: auto; margin: 22px auto; border-radius: 12px;' },
+    { id: 'schlicht', name: 'Schlicht linksbündig', faktor: 1,
+      css: 'display: block; width: {W}px; max-width: 100%; height: auto; margin: 12px 0;' }
   ]
 };
-
 const WOHIN = {
-  blog: 'Einfügen: im Blogbeitrag im Editor auf „<> HTML anzeigen“ klicken und das Tag an die gewünschte Stelle setzen.',
-  produkt: 'Einfügen: im Produkt unter „Beschreibung“ auf „<> HTML anzeigen“ klicken und das Tag an die gewünschte Stelle setzen. Ein altes Tag an derselben Stelle ersetzen.'
+  blog: 'Einfügen: im Blogbeitrag auf „<> HTML anzeigen“ klicken. Ein vorhandenes Bild-Tag an derselben Stelle ersetzen.',
+  produkt: 'Einfügen: im Produkt unter „Beschreibung“ auf „<> HTML anzeigen“ klicken. Ein vorhandenes Bild-Tag an derselben Stelle ersetzen.'
 };
 
 function entschluessle(s) {
-  return String(s).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const named = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&', nbsp: '\u00a0' };
+  return String(s).replace(/&(#x[\da-f]+|#\d+|quot|apos|lt|gt|amp|nbsp);/gi, (m, entity) => {
+    if (entity[0] !== '#') return named[entity.toLowerCase()];
+    const n = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : '\ufffd';
+  });
 }
-
 function maskiere(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-
-/* Nimmt eine Adresse oder ein ganzes img-Tag und gibt { url, alt, ausTag } zurueck. */
 function leseEingabe(text) {
   const t = String(text || '').trim();
-  const tag = t.match(/<img\b[^>]*>/i);
-  if (!tag) return { url: t, alt: null, ausTag: false };
+  const tag = t.match(/<img\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/i);
+  if (!tag) return { url: entschluessle(t), alt: null, ausTag: false };
   const attr = name => {
     const m = tag[0].match(new RegExp('\\s' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i'));
-    return m ? entschluessle(m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4]) : null;
+    return m ? entschluessle(m[2] ?? m[3] ?? m[4]) : null;
   };
   return { url: (attr('src') || '').trim(), alt: attr('alt'), ausTag: true };
 }
 
-/* Prueft die Adresse und zerlegt sie in Basis und Versionsnummer. */
 function zerlegeAdresse(roh) {
   let s = String(roh || '').trim();
   if (!s) return { ok: false, leer: true };
   if (s.startsWith('//')) s = 'https:' + s;
   else if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
   let u;
-  try { u = new URL(s); } catch (e) { return { ok: false, fehler: 'Das ist keine vollständige Adresse. Sie sollte mit https:// beginnen.' }; }
-  if (!/^https?:$/.test(u.protocol)) return { ok: false, fehler: 'Die Adresse sollte mit https:// beginnen.' };
-  const shopify = u.hostname === 'cdn.shopify.com' || u.pathname.includes('/cdn/shop/');
-  if (!shopify) return { ok: false, fehler: 'Das sieht nicht nach einer Shopify-Bildadresse aus. Sie enthält normalerweise cdn.shopify.com oder /cdn/shop/.' };
-  if (/\.svg$/i.test(u.pathname)) return { ok: false, fehler: 'SVG-Grafiken sind in jeder Größe scharf und brauchen kein srcset.' };
-  let pfad = u.pathname;
+  try { u = new URL(s); } catch (_) { return { ok: false, fehler: 'Bitte eine vollständige Shopify-Bildadresse eingeben.' }; }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) {
+    return { ok: false, fehler: 'Bitte eine öffentliche https-Bildadresse ohne Anmeldedaten verwenden.' };
+  }
+  if (!(u.hostname === 'cdn.shopify.com' || u.pathname.startsWith('/cdn/shop/'))) {
+    return { ok: false, fehler: 'Bitte den Shopify-Bildlink aus „Inhalte → Dateien“ verwenden (cdn.shopify.com oder /cdn/shop/).' };
+  }
+  if (/\.svg$/i.test(u.pathname)) return { ok: false, fehler: 'SVG-Grafiken brauchen keine Größenstufen. Dieser Generator ist für Rasterbilder wie JPG, PNG und WebP.' };
+  if ([...u.searchParams.keys()].some(k => /^(height|crop|crop_.+|pad_color)$/i.test(k))) {
+    return { ok: false, fehler: 'Dieser Link enthält eine Höhe oder einen Bildbeschnitt. Bitte den Original-Link aus Shopify verwenden, damit Motiv und Größenstufen zusammenpassen.' };
+  }
+  u.protocol = 'https:';
+  u.hash = '';
+  // Nur die Breite wird neu gesetzt. Version und andere Parameter bleiben erhalten.
+  u.searchParams.delete('width');
+  const alt = u.pathname.match(/_(\d{2,4}x\d{0,4}|x\d{2,4})(@[23]x)?(\.(?:jpe?g|png|webp|gif|avif))$/i);
   let hinweis = '';
-  const alt = pfad.match(/_(\d{2,4}x\d{0,4}|x\d{2,4})(@[23]x)?(\.(?:jpe?g|png|webp|gif|avif))$/i);
   if (alt) {
-    pfad = pfad.slice(0, alt.index) + alt[3];
-    hinweis = 'Die alte Größenangabe „_' + alt[1] + '“ im Dateinamen wurde entfernt, damit Shopify das Original verkleinert.';
+    u.pathname = u.pathname.slice(0, alt.index) + alt[3];
+    hinweis = 'Die alte Größenangabe im Dateinamen wurde entfernt. Bitte in der Vorschau prüfen, dass das richtige Motiv erscheint.';
   }
-  const v = u.searchParams.get('v');
-  return { ok: true, basis: 'https://' + u.host + pfad, v: v && /^[\w.-]+$/.test(v) ? v : '', hinweis };
+  return { ok: true, basis: u.href, hinweis };
 }
-
-function adresse(teile, breite, fuerHtml) {
-  return teile.basis + '?width=' + breite + (teile.v ? (fuerHtml ? '&amp;' : '&') + 'v=' + teile.v : '');
+function adresse(teile, breite, fuerHtml = false) {
+  const u = new URL(teile.basis);
+  u.searchParams.set('width', String(breite));
+  // Kommas und Leerraum dürfen in srcset nicht als URL-Trenner missverstanden werden.
+  const url = u.href.replace(/,/g, '%2C');
+  return fuerHtml ? maskiere(url) : url;
 }
-
-/* Bildstufen fuer srcset: feste Leiter, dazu Anzeigebreite und doppelte Anzeigebreite, gedeckelt auf das Original. */
-function stufen(anzeige, originalBreite) {
-  const max = Math.max(1200, anzeige * 2);
-  const menge = new Set(LEITER.filter(w => w <= max));
-  menge.add(anzeige);
-  menge.add(Math.min(anzeige * 2, 4000));
-  let liste = Array.from(menge);
-  if (originalBreite) {
-    liste = liste.filter(w => w <= originalBreite);
-    if (!liste.length || (liste[liste.length - 1] < originalBreite && originalBreite < Math.max(...menge))) liste.push(originalBreite);
-  }
-  return Array.from(new Set(liste)).sort((a, b) => a - b);
+function stufen(anzeige, verfuegbar = 0) {
+  const ziel = Math.min(4000, anzeige * 2);
+  const max = verfuegbar ? Math.min(ziel, verfuegbar) : ziel;
+  return [...new Set([...LEITER.filter(w => w <= max), Math.min(anzeige, max), max])].sort((a, b) => a - b);
 }
-
-function baueSizes(anzeige, umbruch, rand) {
-  const handy = rand > 0 ? 'calc(100vw - ' + rand + 'px)' : '100vw';
-  return '(min-width: ' + umbruch + 'px) ' + anzeige + 'px, ' + handy;
+function baueSizes(anzeige, rand, faktor = 1) {
+  const viewport = (100 * faktor) + 'vw';
+  const abstand = Math.round(rand * faktor * 100) / 100;
+  return 'min(' + anzeige + 'px, ' + (abstand ? 'calc(' + viewport + ' - ' + abstand + 'px)' : viewport) + ')';
 }
-
-/* e: { teile, alt, anzeige, stil, oben, umbruch, rand, originalBreite, originalHoehe } */
 function baueTag(e) {
-  const anzeige = e.originalBreite ? Math.min(e.anzeige, e.originalBreite) : e.anzeige;
-  const liste = stufen(e.anzeige, e.originalBreite);
-  const stil = (e.stil || '').replace(/\{W\}/g, String(e.anzeige));
-  const zeilen = [];
-  zeilen.push('<img src="' + adresse(e.teile, anzeige, true) + '"');
+  if (!(e.originalBreite > 0 && e.originalHoehe > 0)) throw new Error('Bildmaße fehlen.');
+  const stil = e.stil;
+  const anzeige = stil.fest || Math.min(e.anzeige, e.originalBreite);
+  const srcBreite = Math.min(anzeige, e.originalBreite);
+  const liste = stufen(anzeige, e.originalBreite);
+  const css = (stil.css || '').replace(/\{W\}/g, String(anzeige));
+  const sizes = e.sizes || baueSizes(anzeige, e.rand, stil.faktor);
+  const hoehe = Math.max(1, Math.round(anzeige * e.originalHoehe / e.originalBreite));
+  const zeilen = ['<img' + (stil.klasse ? ' class="' + stil.klasse + '"' : '') + ' src="' + adresse(e.teile, srcBreite, true) + '"'];
   zeilen.push('     srcset="' + liste.map(w => adresse(e.teile, w, true) + ' ' + w + 'w').join(',\n             ') + '"');
-  zeilen.push('     sizes="' + baueSizes(e.anzeige, e.umbruch, e.rand) + '"');
-  if (stil && e.originalBreite && e.originalHoehe) {
-    zeilen.push('     width="' + anzeige + '" height="' + Math.round(anzeige * e.originalHoehe / e.originalBreite) + '"');
-  }
-  zeilen.push('     alt="' + maskiere(e.alt || '') + '"');
-  zeilen.push(e.oben ? '     loading="eager" fetchpriority="high" decoding="async"' : '     loading="lazy" decoding="async"');
-  if (stil) zeilen.push('     style="' + stil + '"');
-  return { tag: zeilen.join('\n') + '>', stufen: liste, anzeige, stil };
+  zeilen.push('     sizes="' + maskiere(sizes) + '"');
+  zeilen.push('     width="' + anzeige + '" height="' + hoehe + '"');
+  zeilen.push('     alt="' + maskiere(e.dekorativ ? '' : e.alt.trim()) + '"');
+  zeilen.push('     loading="' + (e.laden === 'lazy' ? 'lazy' : 'eager') + '" decoding="async"' + (e.laden === 'high' ? ' fetchpriority="high"' : ''));
+  if (css) zeilen.push('     style="' + css + '"');
+  return { tag: zeilen.join('\n') + '>', stufen: liste, anzeige, srcBreite, hoehe, css, sizes };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -305,163 +324,188 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 
 if (typeof document !== 'undefined') (function () {
-  const KEY = 'zp.bildtag.v1';
+  const KEY = 'zp.bildtag.v2';
   const $ = id => document.getElementById(id);
-  const el = { quelle: $('quelle'), alt: $('alt'), breite: $('breite'), stil: $('stil'), oben: $('oben'), umbruch: $('umbruch'), rand: $('rand'),
-    aus: $('aus'), meldung: $('meldung'), kopieren: $('kopieren'), kopiert: $('kopiert'), wohin: $('wohin'), fakten: $('fakten'),
-    fOriginal: $('f-original'), fStufen: $('f-stufen'), vorschau: $('vorschau'), rahmen: $('rahmen') };
-
-  let masse = { fuer: '', breite: 0, hoehe: 0, status: '' };   // gemessenes Original zur aktuellen Adresse
+  const el = Object.fromEntries(['quelle', 'alt', 'dekorativ', 'breite', 'stil', 'laden', 'rand', 'sizes', 'aus', 'meldung',
+    'kopieren', 'kopiert', 'wohin', 'fakten', 'vorschau', 'rahmen'].map(id => [id, $(id)]));
+  let masse = { fuer: '', breite: 0, hoehe: 0, status: '' };
+  let probe = null;
+  let probeTimer = 0;
+  let eingabeTimer = 0;
+  let letzteQuelle = '';
   let altAutomatisch = '';
+  let altBearbeitet = false;
   let tagText = '';
-
+  let vorschauKey = '';
   const modus = () => document.querySelector('input[name="modus"]:checked').value;
+  const stil = () => STILE[modus()].find(s => s.id === el.stil.value) || STILE[modus()][0];
   const zahl = (feld, vorgabe, min, max) => {
-    const n = parseInt(feld.value, 10);
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : vorgabe;
+    const n = Number(feld.value);
+    return feld.value.trim() && Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : vorgabe;
   };
 
   function fuelleStile(merke) {
-    const liste = STILE[modus()];
-    const index = merke !== undefined ? merke : Math.max(0, el.stil.selectedIndex);
     el.stil.textContent = '';
-    liste.forEach(([name], i) => {
-      const o = document.createElement('option');
-      o.value = String(i); o.textContent = name;
-      el.stil.appendChild(o);
+    STILE[modus()].forEach(s => {
+      const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; el.stil.appendChild(o);
     });
-    el.stil.selectedIndex = Math.min(index, liste.length - 1);
+    if (STILE[modus()].some(s => s.id === merke)) el.stil.value = merke;
     el.wohin.textContent = WOHIN[modus()];
+    passeStilAn();
   }
-
-  function melde(text, art) {
+  function passeStilAn() {
+    const s = stil();
+    el.breite.disabled = !!s.fest;
+    if (s.fest) el.breite.value = String(s.fest);
+    $('stil-hint').textContent = s.hinweis || 'Funktioniert ohne unsere Blogvorlage. Die Gestaltung steht direkt im Bild-Tag.';
+  }
+  function melde(text, art = '') {
     el.meldung.hidden = !text;
-    el.meldung.textContent = text || '';
+    el.meldung.textContent = text;
     el.meldung.className = 'hint' + (art ? ' ' + art : '');
   }
-
   function speichere() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ modus: modus(), breite: el.breite.value, stil: el.stil.selectedIndex, umbruch: el.umbruch.value, rand: el.rand.value }));
-    } catch (e) { /* ohne Speicher weiterarbeiten */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ modus: modus(), breite: el.breite.value, stil: el.stil.value, rand: el.rand.value })); }
+    catch (_) { /* Funktioniert auch ohne lokalen Speicher. Bildadresse und Alt-Text werden nicht gespeichert. */ }
   }
-
   function lade() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (!d) return undefined;
-      const r = document.querySelector('input[name="modus"][value="' + (d.modus === 'produkt' ? 'produkt' : 'blog') + '"]');
-      if (r) r.checked = true;
-      if (d.breite) el.breite.value = d.breite;
-      if (d.umbruch) el.umbruch.value = d.umbruch;
-      if (d.rand !== undefined && d.rand !== '') el.rand.value = d.rand;
-      return Number.isInteger(d.stil) ? d.stil : undefined;
-    } catch (e) { return undefined; }
+      if (!d) return;
+      document.querySelector('input[name="modus"][value="' + (d.modus === 'produkt' ? 'produkt' : 'blog') + '"]').checked = true;
+      if (Number.isFinite(Number(d.breite))) el.breite.value = d.breite;
+      if (Number.isFinite(Number(d.rand))) el.rand.value = d.rand;
+      return d.stil;
+    } catch (_) { return; }
   }
-
-  function messe(teile, groesste) {
-    const schluessel = teile.basis + '|' + groesste;
-    if (masse.fuer === schluessel) return;
-    masse = { fuer: schluessel, breite: 0, hoehe: 0, status: 'laedt' };
-    const probe = new Image();
-    probe.onload = () => {
-      if (masse.fuer !== schluessel) return;
-      masse.breite = probe.naturalWidth; masse.hoehe = probe.naturalHeight; masse.status = 'ok';
-      masse.gedeckelt = probe.naturalWidth < groesste;
+  function stoppeProbe() {
+    clearTimeout(probeTimer);
+    if (probe) { probe.onload = null; probe.onerror = null; probe = null; }
+  }
+  function messe(teile, ziel) {
+    const key = adresse(teile, ziel);
+    if (masse.fuer === key) return;
+    stoppeProbe();
+    masse = { fuer: key, breite: 0, hoehe: 0, status: 'laedt' };
+    const bild = new Image();
+    probe = bild;
+    const fehler = () => {
+      if (masse.fuer !== key || probe !== bild) return;
+      stoppeProbe(); masse.status = 'fehler'; zeige();
+    };
+    bild.onload = () => {
+      if (masse.fuer !== key || probe !== bild) return;
+      if (!bild.naturalWidth || !bild.naturalHeight || bild.naturalWidth > ziel) { fehler(); return; }
+      stoppeProbe();
+      masse = { fuer: key, breite: bild.naturalWidth, hoehe: bild.naturalHeight, status: 'ok', gedeckelt: bild.naturalWidth < ziel };
       zeige();
     };
-    probe.onerror = () => {
-      if (masse.fuer !== schluessel) return;
-      masse.status = 'fehler';
-      zeige();
-    };
-    probe.src = adresse(teile, groesste, false);
+    bild.onerror = fehler;
+    probeTimer = setTimeout(fehler, 20000);
+    bild.src = key;
   }
-
+  function sperre(text) {
+    tagText = ''; el.kopieren.disabled = true;
+    el.aus.textContent = text; el.aus.className = 'leer';
+  }
   function zeige() {
     el.kopiert.textContent = '';
-    const eingabe = leseEingabe(el.quelle.value);
-    if (eingabe.ausTag && eingabe.alt && (!el.alt.value || el.alt.value === altAutomatisch)) {
-      el.alt.value = eingabe.alt; altAutomatisch = eingabe.alt;
+    const quelle = el.quelle.value.trim();
+    const eingabe = leseEingabe(quelle);
+    if (quelle !== letzteQuelle) {
+      // Ein importierter Alt-Text folgt dem neuen Bild; selbst geschriebene Texte bleiben erhalten.
+      if (!altBearbeitet || el.alt.value === altAutomatisch) {
+        el.alt.value = eingabe.alt || '';
+        altAutomatisch = el.alt.value;
+        altBearbeitet = false;
+      }
+      el.dekorativ.checked = false;
+      letzteQuelle = quelle;
     }
+    el.alt.disabled = el.dekorativ.checked;
     const teile = zerlegeAdresse(eingabe.url);
     if (!teile.ok) {
-      tagText = '';
-      el.aus.textContent = 'Füge links eine Bildadresse ein, dann steht hier das Tag.';
-      el.aus.className = 'leer';
-      el.kopieren.disabled = true;
+      stoppeProbe(); masse = { fuer: '', status: '' };
+      sperre('Füge links eine Shopify-Bildadresse oder ein Bild-Tag ein.');
       el.fakten.hidden = true; el.vorschau.hidden = true;
-      melde(teile.leer ? (eingabe.ausTag ? 'Im eingefügten Tag steht keine Bildadresse (src).' : '') : teile.fehler, 'error');
+      melde(teile.leer ? (eingabe.ausTag ? 'Im eingefügten Tag fehlt die Bildadresse (src).' : '') : teile.fehler, 'error');
       return;
     }
-    const anzeige = zahl(el.breite, 600, 100, 2000);
-    const umbruch = zahl(el.umbruch, 769, 320, 2000);
+    const s = stil();
+    const anzeige = s.fest || zahl(el.breite, 600, 100, 2000);
     const rand = zahl(el.rand, 34, 0, 200);
-    const groesste = Math.max(...stufen(anzeige, 0));
-    messe(teile, groesste);
-    const gemessen = masse.status === 'ok';
-    const original = gemessen && masse.gedeckelt ? masse.breite : 0;
-    const stil = STILE[modus()][Math.max(0, el.stil.selectedIndex)][1];
-    const ergebnis = baueTag({
-      teile, alt: el.alt.value.trim(), anzeige, stil, oben: el.oben.checked, umbruch, rand,
-      originalBreite: gemessen ? (original || groesste) : 0,
-      originalHoehe: gemessen ? Math.round((original || groesste) * masse.hoehe / masse.breite) : 0
-    });
-    tagText = ergebnis.tag;
-    el.aus.textContent = tagText;
-    el.aus.className = '';
-    el.kopieren.disabled = false;
-
-    const meldungen = [];
-    let art = '';
-    if (teile.hinweis) meldungen.push(teile.hinweis);
-    if (masse.status === 'fehler') { meldungen.push('Das Bild ließ sich nicht laden. Prüfe die Adresse, sonst zeigt auch dein Shop an der Stelle nichts.'); art = 'error'; }
-    if (gemessen && original && original < anzeige) { meldungen.push('Das Original ist nur ' + original + ' px breit und damit schmaler als die Anzeigebreite. Größer dargestellt wird es unscharf.'); art = 'error'; }
-    if (!el.alt.value.trim()) meldungen.push('Der Alt-Text fehlt noch.');
-    melde(meldungen.join(' '), art);
-
+    const sizes = el.sizes.value.trim();
+    // CSS-Mathematik und Media-Queries zulassen; häufige Fehleingaben abfangen.
+    const sizesFehler = sizes && (/[<>"';%]/.test(sizes) || /\bauto\b/i.test(sizes));
+    messe(teile, Math.max(...stufen(anzeige)));
     el.fakten.hidden = false;
-    el.fOriginal.textContent = masse.status === 'laedt' ? 'wird gemessen …' : !gemessen ? 'unbekannt'
-      : (original ? original + ' × ' + masse.hoehe + ' px' : 'mindestens ' + groesste + ' px breit');
-    el.fStufen.textContent = ergebnis.stufen.join(', ') + ' px';
-
-    el.vorschau.hidden = masse.status === 'fehler';
-    el.rahmen.textContent = '';
-    if (masse.status !== 'fehler') {
+    $('f-original').textContent = masse.status === 'laedt' ? 'wird geprüft …' : masse.status !== 'ok' ? 'nicht ermittelbar'
+      : (masse.gedeckelt ? '' : 'mind. ') + masse.breite + ' × ' + masse.hoehe + ' px';
+    const meldungen = [teile.hinweis].filter(Boolean);
+    if (masse.status !== 'ok') {
+      sperre(masse.status === 'laedt' ? 'Das Bild wird geladen und vermessen …' : 'Kein fertiger Tag: Bildprüfung fehlgeschlagen.');
+      $('f-stufen').textContent = '–'; el.vorschau.hidden = true;
+      if (masse.status === 'fehler') meldungen.push('Bitte den Bildlink prüfen und erneut einfügen oder die Seite neu laden. Ohne verlässliche Bildmaße wird kein Tag zum Kopieren freigegeben.');
+      melde(meldungen.join(' '), masse.status === 'fehler' ? 'error' : '');
+      return;
+    }
+    const ergebnis = baueTag({ teile, alt: el.alt.value, dekorativ: el.dekorativ.checked, anzeige, stil: s, laden: el.laden.value,
+      rand, sizes: sizesFehler ? '' : sizes, originalBreite: masse.breite, originalHoehe: masse.hoehe });
+    const altFehlt = !el.dekorativ.checked && !el.alt.value.trim();
+    if (altFehlt) meldungen.push('Bitte noch einen kurzen Alt-Text ergänzen – oder ein reines Schmuckbild ausdrücklich kennzeichnen.');
+    if (sizesFehler) meldungen.push('Bitte sizes als Breitenangabe mit px/vw eingeben, ohne Prozentwerte, auto oder HTML. Alternativ das Feld leer lassen.');
+    if (masse.breite < anzeige) meldungen.push(s.fest
+      ? 'Das Bild ist kleiner als die 600-px-Blogvorlage. Besser ein größeres Original verwenden oder einen eigenständigen Stil wählen.'
+      : 'Die Anzeigebreite wurde auf ' + masse.breite + ' px begrenzt, damit das kleine Original nicht vergrößert wird.');
+    tagText = altFehlt || sizesFehler ? '' : ergebnis.tag;
+    el.aus.textContent = tagText || 'Noch nicht fertig: Bitte den Hinweis unter diesem Feld beachten.';
+    el.aus.className = tagText ? '' : 'leer';
+    el.kopieren.disabled = !tagText;
+    melde(meldungen.join(' '), altFehlt || sizesFehler || masse.breite < anzeige ? 'error' : '');
+    $('f-stufen').textContent = ergebnis.stufen.join(', ') + ' px';
+    el.vorschau.hidden = false;
+    // Die Vorschau ist eine eigene schmale Spalte; keine desktopgroßen Dateien dafür laden.
+    const key = JSON.stringify([teile.basis, ergebnis.anzeige, ergebnis.css, el.alt.value, el.dekorativ.checked]);
+    if (vorschauKey !== key) {
+      vorschauKey = key; el.rahmen.textContent = '';
       const bild = document.createElement('img');
-      bild.alt = el.alt.value.trim();
-      bild.sizes = baueSizes(anzeige, umbruch, rand);
-      bild.srcset = ergebnis.stufen.map(w => adresse(teile, w, false) + ' ' + w + 'w').join(', ');
-      bild.src = adresse(teile, ergebnis.anzeige, false);
-      if (ergebnis.stil) bild.style.cssText = ergebnis.stil;
+      bild.alt = el.dekorativ.checked ? '' : el.alt.value.trim();
+      bild.width = ergebnis.anzeige; bild.height = ergebnis.hoehe;
+      bild.decoding = 'async';
+      bild.src = adresse(teile, ergebnis.srcBreite);
+      bild.style.cssText = ergebnis.css || 'display: block; width: 600px; max-width: 100%; height: auto; margin: 32px auto; border-radius: 16px;';
       el.rahmen.appendChild(bild);
     }
   }
-
-  let warte = 0;
-  function spaeter() { clearTimeout(warte); warte = setTimeout(() => { zeige(); speichere(); }, 250); }
-
-  document.querySelectorAll('input[name="modus"]').forEach(r => r.addEventListener('change', () => { fuelleStile(0); zeige(); speichere(); }));
-  [el.quelle, el.alt, el.breite, el.umbruch, el.rand].forEach(f => f.addEventListener('input', spaeter));
-  [el.stil, el.oben].forEach(f => f.addEventListener('change', () => { zeige(); speichere(); }));
+  function sofort() { clearTimeout(eingabeTimer); zeige(); speichere(); }
+  function spaeter() {
+    // Kein veralteter Tag darf während einer neuen Eingabe kopiert werden.
+    sperre('Eingabe wird geprüft …'); el.kopiert.textContent = '';
+    clearTimeout(eingabeTimer); eingabeTimer = setTimeout(sofort, 250);
+  }
+  document.querySelectorAll('input[name="modus"]').forEach(r => r.addEventListener('change', () => {
+    el.sizes.value = ''; fuelleStile(); sofort();
+  }));
+  el.alt.addEventListener('input', () => { altBearbeitet = true; spaeter(); });
+  [el.quelle, el.breite, el.rand, el.sizes].forEach(f => f.addEventListener('input', spaeter));
+  el.stil.addEventListener('change', () => { passeStilAn(); sofort(); });
+  [el.laden, el.dekorativ].forEach(f => f.addEventListener('change', sofort));
   $('eingaben').addEventListener('submit', ev => ev.preventDefault());
-
   el.kopieren.addEventListener('click', async () => {
     if (!tagText) return;
+    const text = tagText;
     let ok = true;
-    try { await navigator.clipboard.writeText(tagText); }
-    catch (e) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) {
       const ta = document.createElement('textarea');
-      ta.value = tagText; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
-      ta.remove();
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove(); el.kopieren.focus();
     }
-    el.kopiert.textContent = ok ? 'Kopiert. Jetzt in der HTML-Ansicht einfügen.' : 'Kopieren hat nicht geklappt. Markiere das Tag und kopiere es von Hand.';
+    if (tagText === text) el.kopiert.textContent = ok ? 'Kopiert. Jetzt in der HTML-Ansicht einfügen.' : 'Bitte das Tag markieren und von Hand kopieren.';
   });
-
-  fuelleStile(lade());
-  zeige();
+  fuelleStile(lade()); zeige();
 })();
 </script>
 </body>
