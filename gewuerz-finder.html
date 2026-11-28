@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gewürz-Finder: Welches Gewürz passt wozu?</title>
-<meta name="description" content="Welches Gewürz passt zu Kürbis, Linsen, Lamm oder Apfelkuchen? Der Gewürz-Finder zeigt passende Gewürze für über 40 Zutaten und Gerichte und nennt zu jedem Gewürz Charakter und Hauptaromastoffe.">
+<meta name="description" content="Welches Gewürz passt zu Kürbis, Linsen, Lamm oder Apfelkuchen? Der Gewürz-Finder zeigt passende Gewürze für 43 Zutaten und Gerichte: 61 Gewürze und Mischungen mit Geschmack, Verwendung und Aromawissen.">
 <style>
   :root {
     --paper: #f3f6f1;
@@ -59,7 +59,7 @@
   #auswahl { display: grid; gap: 16px; }
   .gruppe { display: grid; gap: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font: inherit; font-size: 14px; color: var(--form); background: transparent; border: 1px solid var(--form); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .chip { font: inherit; font-size: 14px; color: var(--form); background: transparent; border: 1px solid var(--form); border-radius: 999px; padding: 5px 12px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
   .chip:hover { background: color-mix(in srgb, var(--form) 12%, transparent); }
   .chip[aria-pressed="true"] { background: var(--form); color: var(--sheet); }
   .hint { font-size: 13px; color: var(--muted); margin: 0; }
@@ -67,19 +67,23 @@
   .ergebnis h2 { margin: 0; font-size: clamp(24px, 4vw, 32px); font-weight: 800; line-height: 1.1; letter-spacing: 0; text-transform: none; color: var(--ink); }
   .ergebnis .tipp { margin: 0; max-width: 66ch; font-size: 16px; border-left: 3px solid var(--form); padding-left: 12px; }
   .karten { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-  .karten li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--form-soft); }
+  .karten li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--form-soft); }
   .karten li:first-child { border-top: 1px solid var(--form-soft); }
   .karten .name { font: inherit; font-size: 18px; font-weight: 700; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--form-soft); text-underline-offset: 3px; }
   .karten .name:hover { text-decoration-color: var(--form); }
   .karten .art { color: var(--muted); font-size: 14px; }
   .karten .stoffe { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
   .karten .stoffe b { font-weight: 600; color: var(--ink); }
-  .shoplink { font-size: 14px; font-weight: 600; color: var(--form); white-space: nowrap; }
   .steckbrief { display: grid; gap: 0; margin: 0; }
   .steckbrief > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--form-soft); }
   @media (max-width: 560px) { .steckbrief > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
   .steckbrief dt { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--form); padding-top: 3px; }
-  .steckbrief dd { margin: 0; }
+  .steckbrief dd { margin: 0; min-width: 0; }
+  .aroma { display: grid; gap: 12px; }
+  .aroma p { margin: 0; }
+  .aroma a, .aroma summary { color: var(--form); }
+  summary { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   .stoff { display: block; padding: 3px 0; }
   .stoff b { font-weight: 700; }
   .stoff .wie { color: var(--muted); }
@@ -102,181 +106,352 @@
   <header>
     <a class="zurueck" href="index.html">← Alle Werkzeuge</a>
     <h1>Gewürz-Finder</h1>
-    <p class="terms">Welches Gewürz passt zu Kürbis, Linsen oder Apfelkuchen? Wähle eine <strong>Zutat</strong> und sieh, was dazu passt. Oder wähle ein <strong>Gewürz</strong> und erfahre, wie es schmeckt, welche Aromastoffe es prägen und wozu es passt.</p>
+    <p class="terms">Wähle ein <strong>Gewürz</strong> und entdecke seinen Geschmack, passende Zutaten und Tipps zur Verwendung. Oder starte mit einer <strong>Zutat oder einem Gericht</strong> und finde passende Gewürze.</p>
+    <p class="hint" id="bestand"></p>
   </header>
 
   <section class="panel" aria-label="Auswahl">
     <div class="seg" role="radiogroup" aria-label="Wonach suchst du?">
-      <label><input type="radio" name="sicht" value="zutat" checked>Nach Zutat</label>
-      <label><input type="radio" name="sicht" value="gewuerz">Nach Gewürz</label>
+      <label><input type="radio" name="sicht" value="gewuerz" checked>Nach Gewürz</label>
+      <label><input type="radio" name="sicht" value="zutat">Nach Zutat</label>
     </div>
     <div class="field">
-      <label for="suche" id="suche-label">Zutat suchen</label>
-      <input type="search" id="suche" placeholder="z. B. Kürbis, Lamm, Kaffee">
+      <label for="suche" id="suche-label">Gewürz suchen</label>
+      <input type="search" id="suche" placeholder="z. B. Zimt, Kardamom, Pfeffer">
     </div>
     <div id="auswahl"></div>
-    <p class="hint" id="auswahl-leer" hidden>Dazu haben wir noch nichts. Probier einen anderen Begriff.</p>
+    <p class="hint" id="auswahl-leer" hidden>Kein passender Eintrag. Probier einen anderen Namen oder die Hauptzutat.</p>
   </section>
 
+  <noscript>Bitte JavaScript aktivieren, um Gewürze und Zutaten auszuwählen. Der Finder benötigt dafür keine Anmeldung.</noscript>
   <section class="panel ergebnis" id="ergebnis" aria-live="polite" hidden></section>
 
   <section class="text">
     <h2>Woher kommt der Geschmack?</h2>
-    <p>Die meisten Gewürze verdanken ihren Duft ätherischen Ölen. Das sind Gemische aus vielen Aromastoffen, von denen einige wenige den Charakter bestimmen: Zimtaldehyd beim Zimt, Eugenol bei der Nelke, Linalool beim Koriander. Gewürze, die einen Aromastoff teilen, harmonieren oft besonders gut. Deshalb zeigt der Finder bei jedem Stoff, in welchen anderen Gewürzen er ebenfalls steckt.</p>
-    <p>Die Angaben nennen die prägenden Bestandteile. Wie viel davon enthalten ist, schwankt mit Herkunft, Sorte und Ernte. Schärfe und Farbe kommen meist von anderen Stoffen als den ätherischen Ölen, sie sind getrennt aufgeführt.</p>
+    <p>Die meisten Gewürze verdanken ihren Duft ätherischen Ölen. Das sind Gemische aus vielen Aromastoffen, von denen einige wenige den Charakter bestimmen: Zimtaldehyd beim Zimt, Eugenol bei der Nelke, Linalool beim Koriander. Gemeinsame Duftstoffe sind keine Garantie für eine gute Kombination: Zubereitung, Dosierung und der persönliche Geschmack zählen ebenfalls. Der Finder zeigt die Gemeinsamkeiten als Hintergrundwissen.</p>
+    <p>Die Angaben sind ausgewählte Literaturbeispiele, keine vollständigen Stofflisten oder Analysen einzelner Produkte. Wie viel davon enthalten ist, schwankt mit Herkunft, Sorte und Ernte. Schärfe und Farbe kommen meist von anderen Stoffen als den ätherischen Ölen, sie sind getrennt aufgeführt.</p>
     <p>Der Finder beschreibt Geschmack und Zusammensetzung. Er macht keine Aussagen zur Wirkung auf die Gesundheit.</p>
   </section>
 
   <footer>
-    <p>Ein kostenloses Werkzeug von <a href="https://zimtundpfeffer.com/">Zimt&amp;Pfeffer</a>, dem Gewürzladen in Berlin-Mitte mit Online-Shop für Zimt, Pfeffer, Rohkakao und Gewürzmischungen.</p>
-    <p><a href="index.html">Alle Werkzeuge</a> · <a href="gewuerz-umrechner.html">Gewürz-Umrechner</a> · <a href="https://zimtundpfeffer.com/blogs/rezepte-gewuerzwissen">Rezepte &amp; Gewürzwissen</a> · <a href="https://zimtundpfeffer.com/policies/legal-notice">Impressum</a> · <a href="https://zimtundpfeffer.com/policies/privacy-policy">Datenschutz</a></p>
+    <p>Ein kostenloser Gewürz-Finder zum Entdecken und Ausprobieren. Empfehlungen sind Anregungen für die Küche. Bei fertigen Mischungen können Zusammensetzung, Schärfe und Salzgehalt abweichen.</p>
+    <p><a href="index.html">Alle Werkzeuge</a> · <a href="gewuerz-umrechner.html">Gewürz-Umrechner</a></p>
   </footer>
 </div>
 
 <script>
 'use strict';
 
-const SHOP = 'https://zimtundpfeffer.com/';
-
-/* Aromastoffe und wie sie riechen. */
+/* Kulinarische Orientierung; Aromastoffe sind Literaturbeispiele, keine Produktanalysen. */
 const STOFFE = {
-  'Zimtaldehyd': 'zimtig, süß-warm', 'Eugenol': 'nelkenartig, warm', 'Eugenylacetat': 'mild nelkenartig, fruchtig', 'Methyleugenol': 'süß-würzig, nelkenartig',
-  'Linalool': 'blumig, frisch', 'Linalylacetat': 'blumig, fruchtig', 'Limonen': 'zitrusartig', 'Citral': 'zitronig, frisch',
-  '1,8-Cineol': 'eukalyptusartig, kühl', 'Campher': 'kampferartig, kühl-scharf', 'α-Pinen': 'kiefernartig, harzig', 'β-Pinen': 'harzig, holzig',
-  'Sabinen': 'holzig, pfeffrig', 'Myrcen': 'balsamisch, harzig', 'β-Caryophyllen': 'holzig, würzig', 'α-Phellandren': 'pfeffrig, zitrisch',
-  'Thymol': 'kräftig krautig, warm', 'Carvacrol': 'würzig, herb-warm', 'p-Cymol': 'würzig, leicht zitrisch', 'γ-Terpinen': 'krautig, zitrisch',
-  'Terpinen-4-ol': 'würzig, erdig', 'cis-Sabinenhydrat': 'frisch krautig, typisch Majoran', 'α-Terpinylacetat': 'blumig, süß-krautig',
-  'trans-Anethol': 'süß, anisartig', 'Estragol': 'anisartig, krautig', 'Fenchon': 'kampferartig, leicht bitter', 'Carvon': 'kümmelartig, würzig',
-  'Cuminaldehyd': 'warm, erdig-würzig', 'Menthol': 'kühl, frisch', 'Menthon': 'minzig, frisch', 'Zingiberen': 'würzig, frisch-ingwerartig',
-  'β-Bisabolen': 'balsamisch, warm', 'Turmerone': 'erdig, würzig', 'Myristicin': 'warm, würzig-harzig', 'Thymochinon': 'pfeffrig, herb',
-  'Safranal': 'heuartig, herb-würzig', 'Vanillin': 'süß, vanillig', 'Sotolon': 'kräftig würzig, erinnert an Liebstöckel'
+  "Zimtaldehyd": "zimtig, süß-warm",
+  "Eugenol": "nelkenartig, warm",
+  "Eugenylacetat": "mild nelkenartig, fruchtig",
+  "Methyleugenol": "süß-würzig, nelkenartig",
+  "Linalool": "blumig, frisch",
+  "Linalylacetat": "blumig, fruchtig",
+  "Limonen": "zitrusartig",
+  "Citral": "zitronig; Sammelbezeichnung für Geranial und Neral",
+  "1,8-Cineol": "eukalyptusartig, kühl",
+  "Campher": "kampferartig, kühl-scharf",
+  "α-Pinen": "kiefernartig, harzig",
+  "β-Pinen": "harzig, holzig",
+  "Sabinen": "holzig, pfeffrig",
+  "Myrcen": "balsamisch, harzig",
+  "β-Caryophyllen": "holzig, würzig",
+  "α-Phellandren": "pfeffrig, zitrisch",
+  "Thymol": "kräftig krautig, warm",
+  "Carvacrol": "würzig, herb-warm",
+  "p-Cymol": "würzig, leicht zitrisch",
+  "γ-Terpinen": "krautig, zitrisch",
+  "Terpinen-4-ol": "würzig, erdig",
+  "cis-Sabinenhydrat": "frisch krautig, typisch Majoran",
+  "α-Terpinylacetat": "blumig, süß-krautig",
+  "trans-Anethol": "süß, anisartig",
+  "Estragol": "anisartig, krautig",
+  "Fenchon": "kampferartig, leicht bitter",
+  "Carvon": "in Kümmel vor allem die kümmelartig duftende Form; die spiegelbildliche Form riecht anders",
+  "Cuminaldehyd": "warm, erdig-würzig",
+  "Menthol": "kühl, frisch",
+  "Menthon": "minzig, frisch",
+  "Zingiberen": "würzig, frisch-ingwerartig",
+  "β-Bisabolen": "balsamisch, warm",
+  "Turmerone": "Gruppe würzig duftender Verbindungen, unter anderem ar-Turmeron",
+  "Myristicin": "warm, würzig-harzig",
+  "Thymochinon": "pfeffrig, herb",
+  "Safranal": "heuartig, herb-würzig",
+  "Vanillin": "süß, vanillig",
+  "Sotolon": "intensiv würzig; je nach Konzentration an Curry oder Ahornsirup erinnernd",
+  "Cinnamylacetat": "süß, balsamisch, leicht fruchtig",
+  "Zimtalkohol": "mild zimtig, blumig-balsamisch",
+  "2-Phenylethanol": "blumig, erinnert an Rosen"
 };
-
-/* art: Charakter in Worten. oele: praegende Aromastoffe des aetherischen Oels. auch: Schaerfe, Farbe oder Saeure aus anderen Stoffen. */
+const SOURCES = {
+  "cinnamon": {
+    "title": "Zimtrinde: Sortenvergleich mittels GC–MS",
+    "url": "https://www.sciencedirect.com/science/article/pii/S0926669012002622"
+  },
+  "cinnamonBark": {
+    "title": "Ceylon-Zimtrinde: Vielfalt der Aromaprofile",
+    "url": "https://www.sciencedirect.com/science/article/pii/S2666154324005374"
+  },
+  "buds": {
+    "title": "Zimtblüten: Duftstoffe und sensorische Untersuchung",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29145172/"
+  },
+  "pepper": {
+    "title": "Schwarzer und weißer Pfeffer: Zusammensetzung der Öle",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15113161/"
+  },
+  "pink": {
+    "title": "Rosa Beeren: Analyse des Fruchtöls",
+    "url": "https://www.tandfonline.com/doi/abs/10.1080/14786419.2023.2283756"
+  },
+  "sichuan": {
+    "title": "Szechuanpfeffer: Duftstoffe der Fruchthüllen",
+    "url": "https://www.ajol.info/index.php/tjpr/article/view/184519"
+  },
+  "roots": {
+    "title": "Ingwer und Kurkuma: Analyse flüchtiger Verbindungen",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30381960/"
+  },
+  "turmeric": {
+    "title": "Kurkuma und Ingwer: Zusammensetzung der Rhizomöle",
+    "url": "https://ojs.brazilianjournals.com.br/ojs/index.php/BRJD/article/view/8502"
+  },
+  "galangal": {
+    "title": "Galgantarten: Analyse der Rhizomöle",
+    "url": "https://doi.org/10.1080/10412905.2010.9700388"
+  },
+  "clove": {
+    "title": "Nelken: Vergleich von Knospen- und Blattöl",
+    "url": "https://www.tandfonline.com/doi/abs/10.1080/10412905.2001.9699693"
+  },
+  "nutmeg": {
+    "title": "Muskatnuss: Vergleich der Aromaprofile",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/41492505/"
+  },
+  "allspice": {
+    "title": "Pimentfrüchte: Zusammensetzung des ätherischen Öls",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7597960/"
+  },
+  "cardamom": {
+    "title": "Grüner Kardamom: Vielfalt der ätherischen Öle",
+    "url": "https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2021.639619/full"
+  },
+  "blackCardamom": {
+    "title": "Schwarzer Kardamom: GC–MS-Analyse",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8249550/"
+  },
+  "anise": {
+    "title": "Sternanisfrüchte: Analyse des ätherischen Öls",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/21030909/"
+  },
+  "seeds": {
+    "title": "Kümmel, Koriander und Kreuzkümmel: Vergleich der Öle",
+    "url": "https://www.sciencedirect.com/science/article/pii/S2314724517300171"
+  },
+  "coriander": {
+    "title": "Koriandersaat und Kümmel: GC–MS-Analyse",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8231812/"
+  },
+  "fennel": {
+    "title": "Fenchelsamen: Analyse der Inhaltsstoffe",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6525722/"
+  },
+  "nigella": {
+    "title": "Schwarzkümmelsamen: Duftstoffe und Reifegrad",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22922285/"
+  },
+  "fenugreek": {
+    "title": "Bockshornkleesaat: prägende Aromastoffe",
+    "url": "https://pubs.acs.org/symposium/edited-volume/2430/chapter/235510159/The-Principal-Flavor-Components-of-Fenugreek"
+  },
+  "juniper": {
+    "title": "Wacholderbeeren: Zusammensetzung des ätherischen Öls",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/17230365/"
+  },
+  "bay": {
+    "title": "Lorbeer: Duftstoffe verschiedener Pflanzenteile",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15030218/"
+  },
+  "saffron": {
+    "title": "Safran: chemische und flüchtige Profile",
+    "url": "https://orbi.uliege.be/bitstream/2268/301879/1/Naim.JSFA%20Reports.2023.pdf"
+  },
+  "vanilla": {
+    "title": "Vanille: Vergleich geruchsaktiver Verbindungen",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/39141612/"
+  },
+  "herbs": {
+    "title": "Oregano und Thymian: Zusammensetzung der Öle",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12029407/"
+  },
+  "rosemary": {
+    "title": "Rosmarin: Analyse von Extrakt und ätherischem Öl",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8700793/"
+  },
+  "basil": {
+    "title": "Basilikum: Vergleich verschiedener Aromatypen",
+    "url": "https://www.sciencedirect.com/science/article/pii/S0254629923006701"
+  },
+  "marjoram": {
+    "title": "Majoran: Aromaprofil während der Trocknung",
+    "url": "https://doi.org/10.1080/0972060X.2016.1264276"
+  },
+  "mint": {
+    "title": "Pfefferminze: chemische und sensorische Untersuchung",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19768994/"
+  },
+  "lavender": {
+    "title": "Ätherische Öle: unter anderem Lavendel und Basilikum",
+    "url": "https://www.mdpi.com/2076-3417/16/11/5639"
+  },
+  "myrtle": {
+    "title": "Zitronenmyrte: Citral in Blattöl und Extrakt",
+    "url": "https://doi.org/10.1080/10412905.2000.9712204"
+  },
+  "timut": {
+    "title": "Timut aus Nepal: ätherische Öle der Früchte verschiedener Herkünfte",
+    "url": "https://doi.org/10.1080/10942912.2020.1833032"
+  }
+};
 const GEWUERZE = [
-  { id: 'zimt', name: 'Zimt', link: 'collections/zimt', art: 'warm, süß, holzig', oele: ['Zimtaldehyd', 'Eugenol', 'Linalool'] },
-  { id: 'zimtblueten', name: 'Zimtblüten', link: 'products/zimtblueten', art: 'zimtig, blumig, leicht pfeffrig', oele: ['Zimtaldehyd'] },
-  { id: 'pfeffer', name: 'Schwarzer Pfeffer', link: 'collections/pfeffer', art: 'scharf, holzig, leicht zitrisch', oele: ['β-Caryophyllen', 'Limonen', 'Sabinen', 'α-Pinen'], auch: 'Die Schärfe kommt vom Piperin.' },
-  { id: 'pfeffer-weiss', name: 'Weißer Pfeffer', link: 'products/weisser-kampot-pfeffer', art: 'scharf, erdig, weniger fruchtig als schwarzer', oele: ['β-Caryophyllen', 'Limonen'], auch: 'Die Schärfe kommt vom Piperin.' },
-  { id: 'rosa-beeren', name: 'Rosa Beeren', link: 'products/rosa-beeren', art: 'süßlich, harzig, mild pfeffrig', oele: ['α-Phellandren', 'Limonen', 'α-Pinen'] },
-  { id: 'szechuan', name: 'Szechuanpfeffer', link: 'products/szechuan-pfeffer', art: 'zitrisch, blumig, prickelnd', oele: ['Limonen', 'Linalool'], auch: 'Das Prickeln auf der Zunge kommt von den Sanshoolen.' },
-  { id: 'cayenne', name: 'Cayennepfeffer', link: 'products/cayenne-pfeffer', art: 'scharf, leicht fruchtig', oele: [], auch: 'Die Schärfe kommt vom Capsaicin.' },
-  { id: 'chiliflocken', name: 'Chiliflocken', link: 'products/chili-flocken-kaufen', art: 'scharf, fruchtig', oele: [], auch: 'Die Schärfe kommt vom Capsaicin.' },
-  { id: 'chipotle', name: 'Chipotle', link: 'products/chipotle-chili', art: 'rauchig, scharf, fruchtig', oele: [], auch: 'Die Schärfe kommt vom Capsaicin, das Raucharoma vom Räuchern der Schoten.' },
-  { id: 'paprika', name: 'Paprika edelsüß', link: 'products/paprika-edelsuess', art: 'mild, süßlich, fruchtig', oele: [], auch: 'Die rote Farbe kommt von Carotinoiden.' },
-  { id: 'paprika-rauch', name: 'Geräucherte Paprika', link: 'products/paprika-geraeuchert-scharf', art: 'rauchig, kräftig, scharf', oele: [], auch: 'Das Raucharoma entsteht beim Trocknen über Holzfeuer.' },
-  { id: 'kurkuma', name: 'Kurkuma', link: 'products/kurkuma-pulver-kaufen', art: 'erdig, warm, leicht bitter', oele: ['Turmerone', 'Zingiberen'], auch: 'Die gelbe Farbe kommt vom Curcumin.' },
-  { id: 'ingwer', name: 'Ingwer', link: 'products/ingwer-pulver', art: 'scharf, zitrisch, warm', oele: ['Zingiberen', 'β-Bisabolen', 'Citral'], auch: 'Die Schärfe kommt von Gingerolen und Shogaolen.' },
-  { id: 'galgant', name: 'Galgant', link: 'products/galgant-pulver', art: 'scharf, kampferartig, zitrisch', oele: ['1,8-Cineol'] },
-  { id: 'nelken', name: 'Nelken', link: 'products/nelken', art: 'intensiv, süß-würzig, warm', oele: ['Eugenol', 'Eugenylacetat', 'β-Caryophyllen'] },
-  { id: 'muskat', name: 'Muskatnuss', link: 'products/muskatnuss-ganz', art: 'warm, nussig, süßlich-harzig', oele: ['Sabinen', 'α-Pinen', 'β-Pinen', 'Myristicin'] },
-  { id: 'piment', name: 'Piment', link: 'products/piment', art: 'wie Nelke, Zimt und Pfeffer zugleich', oele: ['Eugenol', 'Methyleugenol', 'β-Caryophyllen'] },
-  { id: 'kardamom', name: 'Grüner Kardamom', link: 'products/gruener-kardamom', art: 'frisch, blumig, eukalyptusartig', oele: ['α-Terpinylacetat', '1,8-Cineol', 'Linalool'] },
-  { id: 'kardamom-schwarz', name: 'Schwarzer Kardamom', link: 'products/schwarzer-kardamom', art: 'rauchig, kampferartig, herb', oele: ['1,8-Cineol'], auch: 'Das Raucharoma entsteht beim Trocknen über Feuer.' },
-  { id: 'sternanis', name: 'Sternanis', link: 'products/sternanis', art: 'süß, lakritzartig, warm', oele: ['trans-Anethol'] },
-  { id: 'kreuzkuemmel', name: 'Kreuzkümmel', link: 'products/kreuzkuemmel', art: 'erdig, warm, leicht bitter', oele: ['Cuminaldehyd', 'γ-Terpinen', 'β-Pinen'] },
-  { id: 'koriander', name: 'Koriandersaat', link: 'products/koriander-koerner', art: 'zitrisch, blumig, nussig', oele: ['Linalool', 'γ-Terpinen', 'α-Pinen'] },
-  { id: 'kuemmel', name: 'Kümmel', link: 'products/kuemmel', art: 'kräftig, warm, leicht scharf', oele: ['Carvon', 'Limonen'] },
-  { id: 'fenchel', name: 'Fenchelsamen', link: 'products/fenchelsamen-kaufen', art: 'süß, anisartig, frisch', oele: ['trans-Anethol', 'Fenchon', 'Estragol'] },
-  { id: 'schwarzkuemmel', name: 'Schwarzkümmel', link: 'products/schwarzkuemmel', art: 'nussig, pfeffrig, leicht bitter', oele: ['Thymochinon', 'p-Cymol'] },
-  { id: 'bockshornklee', name: 'Bockshornklee', link: 'products/bockshornklee-pulver', art: 'herb, nussig, kräftig würzig', oele: ['Sotolon'] },
-  { id: 'wacholder', name: 'Wacholderbeeren', link: 'products/wacholderbeeren', art: 'harzig, waldig, leicht süß', oele: ['α-Pinen', 'Myrcen', 'Sabinen'] },
-  { id: 'lorbeer', name: 'Lorbeer', link: 'products/lorbeerblaetter', art: 'herb, würzig, leicht bitter', oele: ['1,8-Cineol', 'α-Terpinylacetat', 'Linalool'] },
-  { id: 'safran', name: 'Safran', link: 'products/safranfaeden', art: 'herb-blumig, honigartig', oele: ['Safranal'], auch: 'Die gelbe Farbe kommt vom Crocin, die feine Bitternote vom Picrocrocin.' },
-  { id: 'vanille', name: 'Vanille', link: 'products/bourbon-vanille-pulver', art: 'süß, cremig, blumig', oele: ['Vanillin'] },
-  { id: 'sumach', name: 'Sumach', link: 'products/sumach', art: 'säuerlich, fruchtig, frisch', oele: [], auch: 'Die Säure kommt vor allem von Äpfelsäure.' },
-  { id: 'oregano', name: 'Oregano', link: 'products/oregano', art: 'herb, kräftig, pfeffrig', oele: ['Carvacrol', 'Thymol', 'p-Cymol'] },
-  { id: 'thymian', name: 'Thymian', link: 'products/thymian', art: 'herb, warm, harzig', oele: ['Thymol', 'Carvacrol', 'p-Cymol'] },
-  { id: 'rosmarin', name: 'Rosmarin', link: 'products/rosmarin', art: 'harzig, kiefernartig, kampferartig', oele: ['1,8-Cineol', 'Campher', 'α-Pinen'] },
-  { id: 'basilikum', name: 'Basilikum', link: 'products/basilikum', art: 'süßlich, pfeffrig, leicht anisartig', oele: ['Linalool', 'Estragol', 'Eugenol'] },
-  { id: 'majoran', name: 'Majoran', link: 'products/majoran', art: 'mild, blumig, süß-würzig', oele: ['Terpinen-4-ol', 'cis-Sabinenhydrat', 'γ-Terpinen'] },
-  { id: 'minze', name: 'Pfefferminze', link: 'products/pfefferminze', art: 'frisch, kühl, leicht süß', oele: ['Menthol', 'Menthon'] },
-  { id: 'lavendel', name: 'Lavendelblüten', link: 'products/lavendelblueten', art: 'blumig, leicht herb', oele: ['Linalool', 'Linalylacetat'] },
-  { id: 'zitronenmyrte', name: 'Zitronenmyrte', link: 'products/zitronenmyrte', art: 'intensiv zitronig, frisch', oele: ['Citral'] },
-  { id: 'rohkakao', name: 'Rohkakao', link: 'products/rohkakaopulver', art: 'herb, schokoladig, leicht fruchtig', oele: [] },
-  { id: 'curry', name: 'Currypulver', link: 'products/madras-curry', art: 'würzig, warm, je nach Sorte scharf', oele: [], mischung: true },
-  { id: 'garam-masala', name: 'Garam Masala', link: 'products/garam-masala', art: 'warm, süß-würzig, aromatisch', oele: [], mischung: true },
-  { id: 'ras-el-hanout', name: 'Ras el Hanout', link: 'products/ras-el-hanout', art: 'vielschichtig, warm, blumig', oele: [], mischung: true },
-  { id: 'pumpkin-spice', name: 'Pumpkin Spice', link: 'products/pumpkin-spice', art: 'warm, süß, zimtbetont', oele: [], mischung: true },
-  { id: 'gluehwein', name: 'Glühweingewürz', link: 'products/gluehweingewuerz-kaufen', art: 'warm, süß-würzig, festlich', oele: [], mischung: true },
-  { id: 'zahtar', name: 'Zahtar', link: 'products/zahtar', art: 'krautig, nussig, säuerlich', oele: [], mischung: true },
-  { id: 'harissa', name: 'Harissa', link: 'products/harissa', art: 'scharf, warm, leicht rauchig', oele: [], mischung: true },
-  { id: 'kraeuter-provence', name: 'Kräuter der Provence', link: 'products/kraeuter-der-provence', art: 'krautig, harzig, mediterran', oele: [], mischung: true }
+  {"id":"zimt","name":"Zimt","art":"warm, süß-würzig, je nach Sorte fein bis kräftig","use":"Gemahlen in Teig, Porridge oder Kakao rühren. Für Schmorgerichte genügt zum Einstieg eine kleine Prise; ganze Stangen können mitziehen.","oele":["Zimtaldehyd","Eugenol","Linalool","β-Caryophyllen","Cinnamylacetat"],"aliases":"ceylon cassia zimtpulver","sources":["cinnamon","cinnamonBark"],"aromaNote":"Gemeint ist Zimtrinde. Zimtaldehyd prägt Ceylon- und Cassiazimt. Eugenol ist besonders für Ceylon-Zimtrinde beschrieben; Cassia enthält häufig deutlich weniger. Zimtblattöl hat ein anderes Profil und ist hier nicht gemeint.","aromaScopes":{"Eugenol":"Ceylon-Zimtrinde","Linalool":"Ceylon-Zimtrinde","β-Caryophyllen":"Ceylon-Zimtrinde","Cinnamylacetat":"Ceylon-Zimtrinde"},"pairingLabels":{"kuerbis":"Kürbiskuchen & Kürbissuppe","karotten":"Ofenkarotten","tomaten":"Geschmorte Tomatensauce","kohl":"Rotkohl","aubergine":"Geschmorte Auberginen","bohnen":"Chili mit Bohnen","reis":"Pilaw & Gewürzreis","hack":"Köfte & gewürztes Hack","lamm":"Lamm-Schmorgerichte","wild":"Ente mit Orange","hefe":"Süßes Hefegebäck","schokolade":"Kakao & Schokoladendesserts"}},
+  {"id":"zimtblueten","name":"Zimtblüten","art":"warm-zimtig, süß-würzig, fein herb mit Nelkennote","use":"Leicht zerstoßen mit Obstkompott oder Punsch ziehen lassen. Vor dem Servieren nach Wunsch entfernen.","oele":["Zimtaldehyd","Zimtalkohol","2-Phenylethanol"],"aliases":"","sources":["buds"],"aromaNote":"Die als Zimtblüten verkauften Cassia-Knospen sind getrocknete, unreife Früchte. Eine sensorische Untersuchung fand neben Zimtaldehyd auch Zimtalkohol und 2-Phenylethanol als wichtige Duftbeiträge. Die Angaben gelten nicht für Zimtblattöl.","pairingLabels":{"milchreis":"Milchreis & Porridge","tee":"Gewürztee","weihnachten":"Weihnachtsgebäck – fein gemahlen"}},
+  {"id":"pfeffer","name":"Schwarzer Malabar Pfeffer","art":"scharf, warm-würzig, leicht zitrisch","use":"Frisch mahlen oder mörsern. Für einen deutlichen Duft erst gegen Ende würzen; ganze Körner können im Schmortopf mitgaren.","oele":["β-Caryophyllen","Limonen","Sabinen","α-Pinen"],"auch":"Die Schärfe kommt vom Piperin.","aliases":"schwarzer pfeffer malabar piper nigrum","sources":["pepper"],"pairingLabels":{"pflaume":"Pflaumen-Chutney & Fruchtsauce","beeren":"Erdbeeren · sparsam","weihnachten":"Pfeffernüsse & Lebkuchen"}},
+  {"id":"pfeffer-weiss","name":"Weißer Kampot Pfeffer","art":"klar-würzig, mit Gras- und Limettennoten; langsam zunehmende Schärfe","use":"Fein gemahlen in helle Saucen, Suppen oder Kartoffelgerichte geben und vorsichtig abschmecken.","oele":["β-Caryophyllen","Limonen"],"auch":"Die Schärfe kommt vom Piperin.","aliases":"weisser weißer pfeffer kampot","sources":["pepper"],"pairingLabels":{"kartoffeln":"Kartoffelpüree & Gratin","blumenkohl":"Blumenkohl in heller Sauce","eier":"Eierspeisen","fisch":"Fisch & helle Fischsaucen","suppe":"Helle Cremesuppen"}},
+  {"id":"rosa-beeren","name":"Rosa Beeren","art":"süßlich, harzig, mild pfeffrig","use":"Mit den Fingern leicht zerdrücken und über fertige Gerichte streuen. Besonders schön zu Frucht, Käse und Salat.","oele":["α-Phellandren","α-Pinen"],"aliases":"","sources":["pink"],"aromaNote":"Rosa Beeren stammen von Schinus-Arten und sind kein echter Pfeffer. Die Beispiele beziehen sich auf Fruchtöl von Schinus terebinthifolia; Art und Herkunft verändern das Profil.","pairingLabels":{}},
+  {"id":"szechuan","name":"Timut-Szechuan Pfeffer","art":"frisch nach Grapefruit und Limette, leicht blumig, prickelnd","use":"Kurz trocken anrösten, anschließend mörsern. Mit wenig beginnen: Das typische Prickeln ist deutlich anders als Pfefferschärfe.","oele":["Limonen","Linalool"],"auch":"Das Prickeln auf der Zunge kommt von den Sanshoolen.","aliases":"sichuan szechuan sichuanpfeffer timut timur nepal nepalesisch grapefruit","sources":["timut"],"aromaNote":"Hier ist nepalesischer Timut (Zanthoxylum armatum) gemeint. Für seine Früchte sind unter anderem Linalool und Limonen beschrieben. Ihr Anteil schwankt mit Herkunft und Ernte; die beiden Stoffe erklären nicht allein das gesamte Grapefruitaroma.","pairingLabels":{"fisch":"Fisch & asiatische Fischgerichte","drinks":"Drinks mit Grapefruitnote","zucchini":"Gemüse aus dem Wok"}},
+  {"id":"cayenne","name":"Cayennepfeffer","art":"intensiv scharf, würzig, leicht rauchig","use":"Prisenweise in Sauce, Marinade oder Kakao einrühren. Erst probieren, dann nachwürzen.","oele":[],"auch":"Die Schärfe kommt vom Capsaicin.","aliases":"cayennepfeffer cayenne pfeffer","sources":[],"pairingLabels":{}},
+  {"id":"chiliflocken","name":"Chiliflocken","art":"scharf, fruchtig","use":"Mitgaren für verteilte Schärfe oder zum Schluss darüberstreuen. Die Menge nach gewünschter Schärfe wählen.","oele":[],"auch":"Die Schärfe kommt vom Capsaicin.","aliases":"","sources":[],"pairingLabels":{}},
+  {"id":"chipotle","name":"Chipotle","art":"rauchig, scharf, fruchtig","use":"Sparsam in Chili, Bohnen oder Marinaden einrühren. Sein Raucharoma wirkt schon in kleinen Mengen.","oele":[],"auch":"Die Schärfe kommt vom Capsaicin, das Raucharoma vom Räuchern der Schoten.","aliases":"","sources":[],"pairingLabels":{"schokolade":"Schokolade · rauchig-scharfe Variante"}},
+  {"id":"paprika","name":"Paprika edelsüß","art":"mild, süßlich, fruchtig","use":"In Saucen, Marinaden oder auf Ofengemüse verwenden. In heißem Fett nur kurz anschwitzen und rechtzeitig Flüssigkeit zugeben.","oele":[],"auch":"Die rote Farbe kommt von Carotinoiden.","aliases":"","sources":[],"pairingLabels":{}},
+  {"id":"paprika-rauch","name":"Geräucherte Paprika","art":"rauchig, fruchtig; je nach Sorte mild bis scharf","use":"Für Rauchgeschmack in Bohnen, Ofengemüse oder Dips einrühren. Geräucherte Paprika gibt es mild und scharf: die Sorte beim Dosieren berücksichtigen.","oele":[],"auch":"Das Raucharoma entsteht beim Trocknen über Holzfeuer.","aliases":"","sources":[],"pairingLabels":{}},
+  {"id":"kurkuma","name":"Kurkuma","art":"erdig, warm, leicht bitter","use":"In etwas Fett kurz anschwitzen und dann mit Flüssigkeit ablöschen. Sparsam beginnen, damit die Bitternote nicht überwiegt.","oele":["Turmerone"],"auch":"Die gelbe Farbe stammt von Curcuminoiden, vor allem Curcumin – nicht vom ätherischen Öl.","aliases":"","sources":["turmeric","roots"],"aromaNote":"Turmerone gehören zum flüchtigen Duftanteil des Rhizoms. Sie sind von den gelben Farbstoffen zu unterscheiden.","pairingLabels":{"kartoffeln":"Indisch gewürzte Kartoffeln","blumenkohl":"Blumenkohl-Curry","eier":"Würziges Rührei","gefluegel":"Hähnchen-Curry","fisch":"Fisch-Curry"}},
+  {"id":"ingwer","name":"Ingwer","art":"scharf, zitrisch, warm","use":"Das Pulver direkt in Suppen, Currys, Teig oder warme Getränke einrühren. Nach kurzem Ziehen erneut abschmecken.","oele":["Zingiberen","β-Bisabolen","Citral"],"auch":"Die Schärfe kommt von Gingerolen und Shogaolen.","aliases":"","sources":["roots","turmeric"],"aromaNote":"Frischer und getrockneter Ingwer haben unterschiedliche Profile. Diese Beispiele sind für Ingwerrhizome beschrieben; Trocknung und Herkunft beeinflussen ihre Anteile.","pairingLabels":{}},
+  {"id":"galgant","name":"Galgant","art":"warm, pfeffrig, fein zitrisch, mit milder Schärfe","use":"Pulver sparsam in Suppen, Currys oder Reisgerichten mitgaren. Die pfeffrig-würzige Note ist eigenständig; getrocknetes Pulver ersetzt frischen Thai-Galgant geschmacklich nicht eins zu eins.","oele":["1,8-Cineol","β-Pinen"],"aliases":"","sources":["galangal"],"aromaNote":"Unter Galgant werden verschiedene Alpinia-Arten gehandelt. 1,8-Cineol und β-Pinen sind für Rhizomöle von Alpinia galanga und Alpinia officinarum beschrieben; frisches Rhizom und Pulver riechen unterschiedlich.","pairingLabels":{"fisch":"Asiatische Fischsuppe & Curry","suppe":"Asiatische Suppen","reis":"Würziger Reis","gefluegel":"Hähnchensuppe & Curry"}},
+  {"id":"nelken","name":"Nelken","art":"intensiv, süß-würzig, warm","use":"Ganze Nelken in Flüssigkeit mitziehen lassen und vor dem Servieren entfernen. Gemahlen nur eine kleine Prise verwenden.","oele":["Eugenol","Eugenylacetat","β-Caryophyllen"],"aliases":"","sources":["clove"],"aromaNote":"Die Angaben beziehen sich auf die getrockneten Blütenknospen. Nelkenblattöl ist anders zusammengesetzt.","pairingLabels":{"rote-bete":"Eingelegte Rote Bete","kohl":"Rotkohl","reis":"Gewürzreis","schwein":"Schweinebraten & Sauce","wild":"Wildsauce","apfel":"Apfel- & Birnenkompott","pflaume":"Pflaumen- & Kirschkompott","zitrus":"Orangenpunsch & Kompott","kaffee":"Gewürzkaffee · sehr sparsam"}},
+  {"id":"muskat","name":"Muskatnuss","art":"warm-würzig, leicht süßlich, fein scharf","use":"Frisch und sehr sparsam reiben. Wenige feine Abriebe reichen oft; am Ende unter Püree, Spinat oder helle Sauce rühren.","oele":["Sabinen","α-Pinen","β-Pinen","Myristicin"],"aliases":"muskatnuss muskatnüsse","sources":["nutmeg"],"pairingLabels":{"pilze":"Cremige Pilzsauce","eier":"Omelett & Eierspeisen","apfel":"Apfelkuchen · kleine Prise","schokolade":"Schokoladengebäck · kleine Prise","kaffee":"Milchkaffee · wenige Abriebe","pasta":"Helle Pastasaucen & Spinatfüllungen"}},
+  {"id":"piment","name":"Piment","art":"wie Nelke, Zimt und Pfeffer zugleich","use":"Ganze Körner im Schmortopf mitgaren und herausnehmen. Gemahlen sparsam in Gebäck oder Hackfleisch verwenden.","oele":["Eugenol","Methyleugenol","β-Caryophyllen"],"aliases":"","sources":["allspice"],"pairingLabels":{"rote-bete":"Eingelegte Rote Bete","kohl":"Rotkohl","rind":"Rinderschmorbraten","hack":"Frikadellen & Köfte","wild":"Wildsauce","pflaume":"Pflaumenkompott","schokolade":"Schokoladengebäck · sparsam","suppe":"Kräftige Brühe"}},
+  {"id":"kardamom","name":"Grüner Kardamom","art":"frisch, blumig, eukalyptusartig","use":"Kapseln leicht öffnen und mitziehen lassen oder die enthaltenen Samen frisch mörsern. Kleine Mengen reichen für Kaffee, Reis und Gebäck.","oele":["α-Terpinylacetat","1,8-Cineol","Linalool"],"aliases":"kardamon kardamomsaat","sources":["cardamom"],"pairingLabels":{"karotten":"Karottensuppe","beeren":"Beeren-Desserts · sparsam","hefe":"Süßes Hefegebäck"}},
+  {"id":"kardamom-schwarz","name":"Schwarzer Kardamom","art":"rauchig, kampferartig, herb","use":"Eine leicht angedrückte Kapsel in herzhaften Reis- oder Schmorgerichten mitgaren und vor dem Servieren entfernen.","oele":["1,8-Cineol","α-Pinen"],"auch":"Die typische Rauchnote entsteht bei traditioneller Trocknung über Feuer; sie stammt nicht vom 1,8-Cineol.","aliases":"","sources":["blackCardamom"],"aromaNote":"Gemeint ist großer schwarzer Kardamom (Amomum subulatum). Sein kühl-würziger Duft und die durch die Trocknung entstehende Rauchnote sind verschiedene Aromaeindrücke.","pairingLabels":{"linsen":"Herzhaftes Dal","reis":"Biryani & herzhafter Gewürzreis"}},
+  {"id":"sternanis","name":"Sternanis","art":"süß, lakritzartig, warm","use":"Ganz in Kompott, Punsch oder Schmorflüssigkeit ziehen lassen und vor dem Servieren entfernen. Die Anisnote ist intensiv.","oele":["trans-Anethol"],"aliases":"","sources":["anise"],"pairingLabels":{"reis":"Gewürzreis","wild":"Ente & asiatische Schmorgerichte","apfel":"Apfel- & Birnenkompott","pflaume":"Pflaumenröster","zitrus":"Orangenkompott & Punsch","milchreis":"Milchreis · sparsam"}},
+  {"id":"kreuzkuemmel","name":"Kreuzkümmel","art":"warm, erdig, nussig, fein zitrisch","use":"Ganze Samen kurz trocken anrösten und mörsern oder zu Beginn in etwas Fett anschwitzen. Gemahlen lässt er sich direkt einrühren.","oele":["Cuminaldehyd","γ-Terpinen","β-Pinen"],"aliases":"","sources":["seeds"],"pairingLabels":{}},
+  {"id":"koriander","name":"Koriandersaat","art":"warm-würzig, nussig, fein zitrisch","use":"Die Körner leicht anrösten und frisch mörsern. Das gibt Gemüse, Linsen und Marinaden eine warme Zitrusnote.","oele":["Linalool","γ-Terpinen","α-Pinen"],"aliases":"koriandersamen koriander samen","sources":["coriander"],"aromaNote":"Diese Beispiele gelten für Koriandersaat. Frisches Koriandergrün hat ein deutlich anderes Duftprofil.","pairingLabels":{"weihnachten":"Lebkuchen","hefe":"Herzhaftes Brot"}},
+  {"id":"kuemmel","name":"Kümmel","art":"warm, herzhaft, leicht erdig","use":"Ganze Samen mit Kartoffeln oder Kohl mitgaren. Für eine feinere Verteilung vorab leicht mörsern.","oele":["Carvon","Limonen"],"aliases":"","sources":["seeds"],"pairingLabels":{"kaese":"Käseaufstrich & Quark","hefe":"Herzhaftes Brot"}},
+  {"id":"fenchel","name":"Fenchelsamen","art":"süß, anisartig, frisch","use":"Samen leicht zerstoßen und mitgaren oder vor dem Backen über Brot streuen. Für eine dezente Anisnote sparsam beginnen.","oele":["trans-Anethol","Fenchon","Estragol"],"aliases":"","sources":["fennel"],"pairingLabels":{"karotten":"Ofenkarotten","schwein":"Bratwurst & Schweinebauch","hefe":"Herzhaftes Brot"}},
+  {"id":"schwarzkuemmel","name":"Schwarzkümmel","art":"nussig, pfeffrig, leicht bitter","use":"Über Fladenbrot, Feta oder Ei streuen. Kurzes Anrösten in der Pfanne betont die nussigen Noten.","oele":["Thymochinon","p-Cymol"],"aliases":"","sources":["nigella"],"pairingLabels":{"blumenkohl":"Ofenblumenkohl","hefe":"Fladenbrot"}},
+  {"id":"bockshornklee","name":"Bockshornklee","art":"herb, nussig, kräftig würzig","use":"Gemahlene Samen in kleinen Prisen in Currys, Dal oder Gemüse mitgaren. Sie schmecken kräftig und leicht bitter; nicht wie Bockshornkleeblätter dosieren.","oele":["Sotolon"],"aliases":"","sources":["fenugreek"],"aromaNote":"Sotolon ist ein prägender Aromastoff der Samen. Gemeint ist gemahlene Bockshornkleesaat, nicht das in indischen Rezepten ebenfalls verwendete Blattgewürz Kasuri Methi.","pairingLabels":{"linsen":"Dal · kleine Prise","blumenkohl":"Gemüse-Curry · kleine Prise"}},
+  {"id":"wacholder","name":"Wacholderbeeren","art":"harzig, waldig, leicht süß","use":"Beeren leicht andrücken, in Sauerkraut oder Schmorgerichten mitgaren und vor dem Servieren entfernen.","oele":["α-Pinen","Myrcen","Sabinen"],"aliases":"","sources":["juniper"],"pairingLabels":{"rote-bete":"Eingelegte Rote Bete","kohl":"Sauerkraut","pilze":"Pilzpfanne · sparsam","rind":"Rinderschmorbraten","schwein":"Schweinebraten","wild":"Wildbraten"}},
+  {"id":"lorbeer","name":"Lorbeer","art":"herb, würzig, leicht bitter","use":"Ein ganzes Blatt in Suppen, Saucen oder Schmorgerichten mitgaren. Vor dem Servieren entfernen.","oele":["1,8-Cineol","α-Terpinylacetat","Linalool"],"aliases":"","sources":["bay"],"pairingLabels":{"tomaten":"Gekochte Tomatensauce","kohl":"Rotkohl & Sauerkraut","pilze":"Pilz-Schmorgerichte","reis":"Herzhafter Gewürzreis","rind":"Rinderschmorbraten","schwein":"Schweinebraten","wild":"Wildbraten"}},
+  {"id":"safran","name":"Safran","art":"würzig, feinherb, charakteristisch leicht bitter","use":"Wenige Fäden in etwas warmer Flüssigkeit ziehen lassen und diese samt Fäden zum Gericht geben. Nicht trocken scharf anrösten.","oele":["Safranal"],"auch":"Crocine geben die gelbe Farbe, Picrocrocin trägt zur Bitternote bei. Beides ist vom Duftstoff Safranal zu unterscheiden.","aliases":"","sources":["saffron"],"aromaNote":"Safranal trägt zum charakteristischen Duft der getrockneten Narben bei. Die Verarbeitung beeinflusst das Aroma stark; Safran enthält viele weitere Duftstoffe.","pairingLabels":{"reis":"Risotto, Paella & Safranreis","fisch":"Fischsuppe & Muscheln","zitrus":"Orangen-Desserts","milchreis":"Milchreis & Grießdessert","hefe":"Süßes Hefegebäck"}},
+  {"id":"vanille","name":"Vanille","art":"warm, süßlich-blumig, fein würzig","use":"Reines Vanillepulver in Milch, Teig oder Dessert einrühren. Sein Aroma ist süßlich, das Pulver selbst ersetzt keinen Zucker.","oele":["Vanillin"],"aliases":"bourbon vanille vanillepulver","sources":["vanilla"],"aromaNote":"Vanillin ist der prägende Duftstoff von Bourbon-Vanille, aber nicht ihr einziger. Hier geht es um Aromastoffe der verarbeiteten Schote, nicht um ein typisches destilliertes ätherisches Öl.","pairingLabels":{"hefe":"Süßes Hefegebäck"}},
+  {"id":"sumach","name":"Sumach","art":"fruchtig-säuerlich, leicht herb","use":"Über Hummus, Zwiebeln oder Ofengemüse streuen. Bringt fruchtig-herbe Frische wie Zitrone, ohne zusätzliche Flüssigkeit.","oele":[],"auch":"Organische Säuren, darunter Äpfelsäure, tragen zur fruchtigen Säure bei. Diese Säuren sind keine ätherischen Öle.","aliases":"sumak sumac","sources":[],"pairingLabels":{"tomaten":"Tomaten & Tomatensalat","kartoffeln":"Ofenkartoffeln","avocado":"Avocado & Guacamole"}},
+  {"id":"oregano","name":"Oregano","art":"kräftig-würzig, leicht herb","use":"Zwischen den Fingern verreiben und in Tomatensauce mitgaren oder über Feta und Ofengemüse geben.","oele":["Carvacrol","Thymol","p-Cymol"],"aliases":"","sources":["herbs"],"aromaNote":"Je nach Art, Sorte und Aromatyp unterscheiden sich die Anteile von Thymol und Carvacrol deutlich. Das Profil ist keine feste Zusammensetzung für jede Ernte.","pairingLabels":{}},
+  {"id":"thymian","name":"Thymian","art":"würzig-krautig, leicht herb","use":"Zu Pilzen, Ofengemüse oder Schmorgerichten geben. Getrockneter Thymian kann mitgaren; sparsam abschmecken.","oele":["Thymol","Carvacrol","p-Cymol"],"aliases":"","sources":["herbs"],"aromaNote":"Je nach Art, Sorte und Aromatyp unterscheiden sich die Anteile von Thymol und Carvacrol deutlich. Das Profil ist keine feste Zusammensetzung für jede Ernte.","pairingLabels":{}},
+  {"id":"rosmarin","name":"Rosmarin","art":"kräftig-würzig, leicht harzig","use":"Die geschnittenen Nadeln nach Wunsch feiner mörsern und mit Kartoffeln, Gemüse oder Schmorgerichten garen. Sparsam beginnen: Rosmarin würzt kräftig.","oele":["1,8-Cineol","Campher","α-Pinen"],"aliases":"","sources":["rosemary"],"pairingLabels":{}},
+  {"id":"basilikum","name":"Basilikum","art":"kräftig-würzig, krautig, leicht süßlich","use":"Getrocknetes Basilikum in Saucen kurz mitziehen lassen. Mit wenig beginnen und am Ende abschmecken.","oele":["Linalool","Estragol","Eugenol"],"aliases":"","sources":["basil"],"aromaNote":"Basilikum besitzt unterschiedliche Aromatypen. Je nach Sorte können Linalool, Estragol oder Eugenol stärker vertreten sein; die Beispiele bedeuten nicht, dass alle gleich stark enthalten sind.","pairingLabels":{"beeren":"Erdbeeren · sparsam"}},
+  {"id":"majoran","name":"Majoran","art":"warm, würzig, leicht süßlich","use":"Zwischen den Fingern verreiben und gegen Ende in Kartoffelgerichte, Suppen oder Bohnen einrühren.","oele":["Terpinen-4-ol","cis-Sabinenhydrat","γ-Terpinen"],"aliases":"","sources":["marjoram"],"pairingLabels":{}},
+  {"id":"minze","name":"Pfefferminze","art":"frisch, kühl, leicht süß","use":"Für Tee mit heißem Wasser aufgießen; für Schokolade, Beeren oder Dips die getrockneten Blätter fein zerreiben. In herzhaften Gerichten sparsam beginnen: Pfefferminze ist deutlich mentholbetont.","oele":["Menthol","Menthon"],"aliases":"","sources":["mint"],"aromaNote":"Gemeint ist Pfefferminze (Mentha × piperita). Nana- und Grüne Minze besitzen andere Duftprofile und sind meist weniger mentholbetont.","pairingLabels":{"beeren":"Beeren-Desserts · sparsam","salat":"Fruchtige Salate · sparsam","joghurt":"Joghurt-Dips · sparsam","schokolade":"Schokolade & Kakao"}},
+  {"id":"lavendel","name":"Lavendelblüten","art":"blumig, leicht herb","use":"Nur eine kleine Prise in Dessert oder Gebäck verwenden. Sein blumiger Duft soll begleiten und nicht überdecken.","oele":["Linalool","Linalylacetat"],"aliases":"","sources":["lavender"],"pairingLabels":{"beeren":"Beeren-Desserts · wenige Blüten","hefe":"Süßes Gebäck · wenige Blüten"}},
+  {"id":"zitronenmyrte","name":"Zitronenmyrte","art":"intensiv zitronig, frisch","use":"Sehr sparsam und eher zum Schluss zugeben. Bringt zitronigen Duft in Fisch, Dips und Desserts, aber nicht die Säure von Zitronensaft.","oele":["Citral"],"aliases":"","sources":["myrtle"],"aromaNote":"Citral besteht aus Geranial und Neral. Diese beiden Stoffe prägen die zitronige Duftnote des in der Küche üblichen citralreichen Blattgewürzes; sie liefern keine Zitronensäure.","pairingLabels":{"beeren":"Beeren-Desserts · kleine Prise","joghurt":"Joghurt-Dips · kleine Prise"}},
+  {"id":"rohkakao","name":"Rohkakao","art":"herb, schokoladig, leicht fruchtig","use":"Mit wenig warmer Flüssigkeit glatt rühren, dann aufgießen. Auch sparsam in Chili oder Saucen einrühren; reiner Kakao ist ungesüßt.","oele":[],"aliases":"kakao kakaopulver","sources":[],"pairingLabels":{"bohnen":"Chili mit Bohnen · wenig Kakao","milchreis":"Schokoladiger Porridge & Milchreis"}},
+  {"id":"curry","name":"Madras Curry","art":"warm, erdig, je nach Rezeptur mild bis deutlich scharf","use":"Kurz bei milder Hitze in etwas Fett anschwitzen und mit Flüssigkeit ablöschen. Passt zu Gemüse, Reis, Linsen und cremigen Currys.","oele":[],"mischung":true,"aliases":"currypulver curry currymischung madras","sources":[],"pairingLabels":{}},
+  {"id":"garam-masala","name":"Garam Masala","art":"warm, süß-würzig, leicht pikant","use":"Gegen Ende einrühren und kurz ziehen lassen. So bleibt sein warmer Gewürzduft gut wahrnehmbar.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{"reis":"Indisch gewürzter Reis","gefluegel":"Hähnchen-Curry"}},
+  {"id":"ras-el-hanout","name":"Ras el Hanout","art":"vielschichtig, warm, blumig","use":"Mit Öl zu einer Marinade verrühren oder in Gemüse- und Schmorgerichte geben. Die Mischung bringt bereits mehrere Gewürze mit.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{}},
+  {"id":"pumpkin-spice","name":"Pumpkin Spice","art":"warm-zimtig, muskatwürzig, je nach Mischung leicht pikant","use":"In Kürbisgebäck, Porridge oder Latte einrühren. Typisch sind Zimt und weitere warme Backgewürze. Die genaue Zusammensetzung und Schärfe unterscheiden sich je nach Mischung.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{"apfel":"Apfelkuchen & Bratapfel"}},
+  {"id":"gluehwein","name":"Glühweingewürz","art":"warm, süß-würzig, festlich","use":"In Wein oder Saft sanft ziehen lassen, nicht sprudelnd kochen. Ganze Gewürze vor dem Trinken entfernen; für gemahlene Mischungen nach Wunsch einen Teefilter verwenden. Eine kleine Prise passt auch zu Bratapfel oder Rotkohl.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{"apfel":"Bratapfel & Apfelkompott","kohl":"Rotkohl – sparsam"}},
+  {"id":"zahtar","name":"Zahtar","art":"krautig, nussig, säuerlich","use":"Über Hummus, Feta oder Fladenbrot streuen oder mit Olivenöl verrühren. Häufig ist Sesam enthalten; die genaue Zusammensetzung und mögliche Allergene auf der Packung prüfen.","oele":[],"mischung":true,"aliases":"zaatar za'atar zaatar","sources":[],"pairingLabels":{}},
+  {"id":"harissa","name":"Harissa","art":"kräftig scharf, warm-würzig, je nach Rezeptur fruchtig oder kräutrig","use":"Nach und nach in Dip, Marinade oder Schmorgericht einrühren. Harissa gibt es als Paste oder trockene Mischung. Schärfe und Salzgehalt variieren: vor dem Nachwürzen probieren.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{}},
+  {"id":"kraeuter-provence","name":"Kräuter der Provence","art":"krautig, harzig, mediterran","use":"Zwischen den Fingern verreiben und zu Ofengemüse, Tomatensauce oder Schmorgerichten geben.","oele":[],"mischung":true,"aliases":"","sources":[],"pairingLabels":{"tomaten":"Tomatensauce","kartoffeln":"Ofenkartoffeln","gefluegel":"Ofenhähnchen"}},
+  {"id":"kreuzkuemmel-koriander-muskat","name":"Kreuzkümmel-Koriander-Muskat-Mischung","art":"warm, erdig-nussig, fein süß-würzig","use":"Eine einfache Kombination für Quark, Käsebrot, Linsen, Gemüse und Suppe. Als eigene Mischung mit wenig Muskat beginnen und nach Geschmack abstimmen; sparsam würzen.","oele":[],"mischung":true,"aliases":"kreuzkümmel koriander muskat mischung käsebrot quark","sources":[],"pairingLabels":{"kaese":"Käsebrot & Quark","joghurt":"Herzhafte Dips","linsen":"Linsen & Dal","kichererbsen":"Kichererbsen & Hummus","kartoffeln":"Kartoffeln","blumenkohl":"Blumenkohl","kuerbis":"Kürbisgerichte","karotten":"Möhren","reis":"Gewürzreis","suppe":"Suppen & Eintöpfe"}},
+  {"id":"fermentierter-kampot","name":"Fermentierter Kampot Pfeffer","art":"frisch, salzig-würzig, fein kräutrig-zitrisch; saftig und leicht knackig","use":"Die weichen Körner ganz oder leicht zerdrückt erst zum Schluss aufs fertige Gericht geben. Nicht in die Pfeffermühle füllen. Der Pfeffer enthält Meersalz: das Gericht vorher zurückhaltend salzen.","oele":[],"aliases":"fermentierter pfeffer fermentiert fermentierter kampot pfefferkaviar pfeffer kaviar grüner salz","sources":[],"aromaNote":"Hier stehen die saftige Textur, Pfefferschärfe und Meersalz im Vordergrund. Ein Duftstoffprofil für trockenen schwarzen Pfeffer lässt sich nicht unverändert auf diese fermentierten grünen Beeren übertragen.","pairingLabels":{"rind":"Steak – als Finish","fisch":"Fisch – als Finish","pasta":"Pasta & Pizza – nach dem Garen","reis":"Risotto – als Finish","kaese":"Burrata, Frischkäse & Käsebrot","avocado":"Avocadobrot","tomaten":"Tomaten & Tomatensalat","pilze":"Gebratene Pilze","kartoffeln":"Ofenkartoffeln","eier":"Rührei & Spiegelei","grillen":"Grillgemüse & Gegrilltes","zucchini":"Gegrillte Zucchini","aubergine":"Gegrillte Auberginen","gefluegel":"Gebratenes Geflügel"}},
+  {"id":"kampot-schwarz","name":"Schwarzer Kampot Pfeffer","art":"intensiv scharf, warm-würzig, frisch-balsamisch mit Minz- und Eukalyptusanklängen","use":"Frisch mahlen oder mörsern und vorzugsweise zum Schluss würzen. Passt zu Steak und kräftigen Saucen ebenso wie zu Pilzen, Pasta, Kartoffeln und Käse.","oele":[],"aliases":"schwarzer pfeffer kampot piper nigrum kambodscha","sources":[],"pairingLabels":{"rind":"Steak & Rind","lamm":"Lamm","wild":"Wild & Ente","gefluegel":"Geflügel","pasta":"Pasta","reis":"Risotto","tomaten":"Tomatengerichte","kartoffeln":"Kartoffeln","pilze":"Pilzgerichte","linsen":"Herzhafte Linsen","eier":"Eierspeisen","kaese":"Käse","avocado":"Avocado","schokolade":"Dunkle Schokolade – eine kleine Prise"}},
+  {"id":"kampot-rot","name":"Roter Kampot Pfeffer","art":"fruchtig, rund, fein süßlich, warm scharf mit einem Hauch Wacholder","use":"Die vollreifen, getrockneten Körner frisch mahlen oder mörsern und zum Schluss zugeben. Besonders schön zu Ente, Wild, Käse, Früchten oder dunkler Schokolade.","oele":[],"aliases":"roter pfeffer kampot piper nigrum","sources":[],"pairingLabels":{"wild":"Wild & Ente","rind":"Rind","kaese":"Käse","beeren":"Beeren-Desserts – sparsam","pflaume":"Pflaumen & Fruchtsaucen","schokolade":"Dunkle Schokolade","karotten":"Ofenkarotten"}},
+  {"id":"tasmanischer-pfeffer","name":"Tasmanischer Pfeffer","art":"fruchtig nach dunklen Waldbeeren, leicht süßlich und kräutrig; verzögert kräftig scharf","use":"Wenige Beeren grob zerstoßen und zum Schluss zugeben. Vor dem Nachwürzen warten: Die Schärfe setzt verzögert ein. In hellen Saucen, Desserts und Longdrinks können die Beeren violett-rötliche Farbakzente setzen.","oele":[],"aliases":"tasmanisch tasmanischer bergpfeffer tasmanien australien tasmannia lanceolata","sources":[],"pairingLabels":{"wild":"Wild & Ente","lamm":"Lamm","rind":"Rind","fisch":"Fisch – sparsam","kaese":"Frischkäsecremes","schokolade":"Schokoladendesserts","beeren":"Dunkle Beeren & Desserts","drinks":"Helle Longdrinks & Mocktails","pilze":"Pilze – als Akzent"}},
+  {"id":"voatsiperifery","name":"Voatsiperifery Pfeffer","art":"waldig, pilzig, erdig, fein fruchtig mit warmer Schärfe","use":"Frisch mahlen oder mörsern und zum Ende der Garzeit zugeben. Seine Wald- und Pilznoten passen besonders zu Pilzgerichten, Wurzelgemüse, Wild und dunklen Saucen.","oele":[],"aliases":"voatsiperifery urwaldpfeffer wilder pfeffer madagaskar","sources":[],"pairingLabels":{"pilze":"Pilze & Pilztoast","kartoffeln":"Kartoffeln","karotten":"Wurzelgemüse","kuerbis":"Ofenkürbis","aubergine":"Gebratene Auberginen","linsen":"Linsengerichte","wild":"Wild & Ente","rind":"Rind & dunkle Saucen","schokolade":"Dunkle Schokolade – sparsam"}},
+  {"id":"tonka","name":"Tonkabohnen","art":"nach Vanille, Bittermandel und Karamell, mit feinen Rum- und Heunoten","use":"Mit einer feinen Reibe sehr wenig über Desserts oder Püree reiben. Alternativ eine ganze Bohne in warmer Milch oder Sahne ziehen lassen und wieder herausnehmen. Tonkabohnen enthalten Cumarin – deshalb nur sehr sparsam würzen.","oele":[],"aliases":"tonka tonkabohne tonkabohnen","sources":[],"pairingLabels":{"milchreis":"Milchreis, Porridge & Pudding","schokolade":"Schokoladencreme","zitrus":"Orangendesserts","weihnachten":"Plätzchen & Weihnachtsgebäck","hefe":"Süßes Gebäck","joghurt":"Süßer Joghurt & Dessertcremes","kuerbis":"Kürbispüree – sehr sparsam","kartoffeln":"Pastinaken-Kartoffel-Püree"}},
+  {"id":"bombay-curry","name":"Bombay Curry","art":"warm-würzig, je nach Rezeptur fruchtig und unterschiedlich scharf","use":"Bei milder Hitze kurz in Fett anschwitzen und mit Flüssigkeit ablöschen. Für Gemüse, Hülsenfrüchte, Geflügel oder Joghurt-Marinaden. Zusammensetzung, Salz und mögliche Allergene auf der Packung prüfen.","oele":[],"mischung":true,"aliases":"curry bombay currypulver","sources":[],"pairingLabels":{"kuerbis":"Kürbiscurry","blumenkohl":"Blumenkohl","karotten":"Möhren","kartoffeln":"Kartoffelcurry","linsen":"Linsen & Dal","kichererbsen":"Kichererbsen","reis":"Gewürzreis","gefluegel":"Geflügelcurry","fisch":"Fischcurry","joghurt":"Herzhafter Joghurt-Dip & Marinade","suppe":"Gemüsesuppen"}},
+  {"id":"kaffeegewuerz-suess","name":"Kaffeegewürz mit Zimt & Kardamom","art":"warm, süß-würzig, zimtig und kardamombetont","use":"Mit einer Messerspitze im fertigen Kaffee oder Kakao beginnen; auch in Porridge, Milchreis und süßen Joghurt einrühren. Zimt und Kardamom bilden eine passende Basis. Fertige Mischungen können Zucker enthalten: Zutatenliste beachten.","oele":[],"mischung":true,"aliases":"kaffeegewürz kaffeewuerzer zimt kardamom süß","sources":[],"pairingLabels":{"kaffee":"Kaffee & Latte","schokolade":"Trinkkakao","milchreis":"Porridge & Milchreis","joghurt":"Süßer Joghurt","hefe":"Süßes Hefegebäck"}},
+  {"id":"kaffeegewuerz-pikant","name":"Pikantes Kaffeegewürz","art":"warm-würzig, kardamombetont mit feiner Pfefferschärfe","use":"Zum Beispiel Kardamom, Zimt und eine kleine Prise schwarzen Pfeffer kombinieren. Passt zu Kaffee, Mokka, Kakao oder Porridge. Mit einer Messerspitze in der fertigen Tasse beginnen. Nicht in den Bohnenbehälter eines Kaffeevollautomaten geben.","oele":[],"mischung":true,"aliases":"kaffeegewürz kaffeewuerzer orientalisch mokka pikant","sources":[],"pairingLabels":{"kaffee":"Kaffee & Mokka","schokolade":"Trinkkakao","milchreis":"Porridge & Milchreis"}},
+  {"id":"mediterrane-mischung","name":"Mediterrane Gewürzmischung","art":"kräuterwürzig, je nach Rezeptur mit Paprika oder Knoblauch","use":"In Tomatensauce mitziehen lassen oder mit Öl als Marinade für Gemüse und Kartoffeln verrühren. Auch für Pizza und Joghurt-Dips. Fertige Mischungen unterscheiden sich bei Kräutern, Schärfe und Salzgehalt.","oele":[],"mischung":true,"aliases":"mediterran mediterrane mischung pasta pizza italienisch","sources":[],"pairingLabels":{"pasta":"Pasta, Pizza & Tomatensauce","tomaten":"Tomatengerichte","kartoffeln":"Ofenkartoffeln","zucchini":"Zucchini","aubergine":"Auberginen","joghurt":"Herzhafte Dips","grillen":"Grillgemüse & Marinaden","gefluegel":"Geflügel"}},
+  {"id":"kartoffelwuerzer","name":"Kartoffelwürzer","art":"herzhaft-würzig, häufig mit Paprika und Kräutern","use":"Mit Öl über Kartoffelspalten oder Ofengemüse verteilen; auch in Püree, Suppe oder Dip einrühren. Bei fertigen Mischungen Salz, Zucker und mögliche Allergene auf der Packung prüfen.","oele":[],"mischung":true,"aliases":"kartoffelgewürz kartoffelwürzer pommes wedges rösti","sources":[],"pairingLabels":{"kartoffeln":"Wedges, Pommes, Rösti & Püree","suppe":"Kartoffel- & Gemüsesuppe","joghurt":"Herzhafte Dips","karotten":"Ofenkarotten","blumenkohl":"Ofenblumenkohl","kuerbis":"Ofenkürbis","zucchini":"Ofengemüse"}},
+  {"id":"ingwer-chili-szechuan","name":"Ingwer-Chili-Mischung mit Szechuanpfeffer","art":"zitrusfrisch, prickelnd, ingwerwürzig und scharf","use":"Ingwer, Chiliflocken und Szechuan- oder Timutpfeffer kombinieren. Passt zu Wokgerichten, Fisch, Grillgemüse und Marinaden. Für frischen Zitrusduft den Pfeffer eher zum Schluss zugeben. Salz nach Bedarf ergänzen.","oele":[],"mischung":true,"aliases":"ingwer chili szechuan timut wok mischung","sources":[],"pairingLabels":{"fisch":"Fisch","gefluegel":"Geflügel & Wokgerichte","rind":"Rind aus dem Wok","grillen":"Grillgemüse & Marinaden","reis":"Reisgerichte","suppe":"Asiatische Suppen","karotten":"Möhren aus dem Wok","zucchini":"Zucchini aus dem Wok"}}
 ];
-
-/* gewuerze: die wichtigsten zuerst. */
 const ZUTATEN = [
-  { id: 'kuerbis', name: 'Kürbis', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['muskat', 'zimt', 'ingwer', 'kreuzkuemmel', 'chiliflocken', 'curry', 'pumpkin-spice'], tipp: 'Die Süße von Hokkaido und Butternut verträgt warme Gewürze. In die Suppe passen Ingwer und Curry, aufs Ofengemüse Kreuzkümmel und Chili.' },
-  { id: 'kartoffeln', name: 'Kartoffeln', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['muskat', 'kuemmel', 'rosmarin', 'majoran', 'paprika', 'thymian', 'kurkuma', 'pfeffer'], tipp: 'Muskat gehört ins Püree, Kümmel und Majoran zu Bratkartoffeln, Rosmarin und Paprika zu Kartoffeln aus dem Ofen.' },
-  { id: 'karotten', name: 'Karotten', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kreuzkuemmel', 'koriander', 'ingwer', 'zimt', 'fenchel', 'kardamom', 'ras-el-hanout'], tipp: 'Karotten sind süß und nehmen erdige wie zitrische Gewürze gut an. Kreuzkümmel und Koriander zusammen sind der Klassiker.' },
-  { id: 'tomaten', name: 'Tomaten', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['basilikum', 'oregano', 'thymian', 'lorbeer', 'chiliflocken', 'paprika-rauch', 'pfeffer', 'zimt'], tipp: 'Zur frischen Tomate passt Basilikum, in die gekochte Sauce Oregano, Thymian und Lorbeer. Eine Prise Zimt rundet lang gekochte Saucen ab.' },
-  { id: 'blumenkohl', name: 'Blumenkohl und Brokkoli', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kurkuma', 'kreuzkuemmel', 'muskat', 'curry', 'schwarzkuemmel', 'paprika', 'garam-masala'], tipp: 'Mild im Eigengeschmack, deshalb dankbar für kräftige Gewürze. Im Ofen mit Kurkuma und Kreuzkümmel, in heller Sauce mit Muskat.' },
-  { id: 'rote-bete', name: 'Rote Bete', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kuemmel', 'kreuzkuemmel', 'koriander', 'nelken', 'piment', 'wacholder', 'sumach'], tipp: 'Das Erdige der Roten Bete fangen Kümmel und Kreuzkümmel auf. Sumach bringt Säure, wenn kein Essig dazukommt.' },
-  { id: 'kohl', name: 'Kohl, Rotkohl und Sauerkraut', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kuemmel', 'wacholder', 'lorbeer', 'nelken', 'piment', 'zimt', 'pfeffer'], tipp: 'Kümmel und Wacholder gehören ins Sauerkraut, Nelken, Lorbeer und etwas Zimt in den Rotkohl.' },
-  { id: 'spinat', name: 'Spinat und Mangold', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['muskat', 'pfeffer', 'kreuzkuemmel', 'bockshornklee', 'chiliflocken', 'garam-masala'], tipp: 'Muskat ist der Klassiker. Für die indische Richtung passen Kreuzkümmel, Bockshornklee und Garam Masala.' },
-  { id: 'aubergine', name: 'Aubergine', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kreuzkuemmel', 'paprika-rauch', 'koriander', 'zahtar', 'sumach', 'harissa', 'oregano', 'zimt'], tipp: 'Aubergine saugt Aromen auf. Geräucherte Paprika und Kreuzkümmel geben Tiefe, Sumach und Zahtar Frische.' },
-  { id: 'zucchini', name: 'Zucchini und Paprikagemüse', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['thymian', 'oregano', 'basilikum', 'kraeuter-provence', 'minze', 'chiliflocken', 'zahtar'], tipp: 'Sommergemüse mag mediterrane Kräuter. Getrocknete Minze passt überraschend gut zu gebratener Zucchini.' },
-  { id: 'pilze', name: 'Pilze', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['thymian', 'pfeffer', 'wacholder', 'rosmarin', 'paprika-rauch', 'muskat', 'lorbeer'], tipp: 'Thymian und frisch gemahlener Pfeffer genügen oft. Wacholder betont das Waldige.' },
-  { id: 'linsen', name: 'Linsen und Dal', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kreuzkuemmel', 'kurkuma', 'koriander', 'ingwer', 'garam-masala', 'curry', 'lorbeer', 'chiliflocken', 'kardamom-schwarz'], tipp: 'Kreuzkümmel, Kurkuma und Koriander sind die Basis für jedes Dal. Garam Masala kommt erst am Ende dazu.' },
-  { id: 'kichererbsen', name: 'Kichererbsen und Hummus', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kreuzkuemmel', 'paprika-rauch', 'koriander', 'sumach', 'zahtar', 'ras-el-hanout', 'harissa'], tipp: 'In den Hummus gehört Kreuzkümmel, obenauf Sumach oder Zahtar. Geröstete Kichererbsen vertragen geräucherte Paprika.' },
-  { id: 'bohnen', name: 'Bohnen und Chili', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['kreuzkuemmel', 'chipotle', 'paprika-rauch', 'oregano', 'koriander', 'zimt', 'rohkakao', 'lorbeer'], tipp: 'Kreuzkümmel und Chipotle tragen ein Chili. Ein Löffel Rohkakao und eine Prise Zimt machen es runder.' },
-  { id: 'reis', name: 'Reis', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['safran', 'kardamom', 'zimt', 'nelken', 'lorbeer', 'kurkuma', 'kreuzkuemmel', 'sternanis', 'kardamom-schwarz'], tipp: 'Ganze Gewürze im Kochwasser parfümieren den Reis: Kardamom, Zimtstange, Nelken und Lorbeer. Safran oder Kurkuma färben.' },
-  { id: 'eier', name: 'Eier', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['pfeffer', 'paprika', 'kurkuma', 'muskat', 'chiliflocken', 'zahtar', 'schwarzkuemmel'], tipp: 'Pfeffer und Paprika gehen immer. Zahtar oder Schwarzkümmel machen aus dem Spiegelei etwas Besonderes.' },
-  { id: 'kaese', name: 'Käse, Feta und Quark', gruppe: 'Gemüse und Hülsenfrüchte', gewuerze: ['pfeffer', 'thymian', 'rosa-beeren', 'zahtar', 'schwarzkuemmel', 'kuemmel', 'chiliflocken', 'oregano'], tipp: 'Zu Ziegenkäse passen Thymian und Rosa Beeren, zu Feta Oregano und Zahtar, in den Kräuterquark Kümmel und Pfeffer.' },
-
-  { id: 'rind', name: 'Rind und Steak', gruppe: 'Fleisch und Fisch', gewuerze: ['pfeffer', 'wacholder', 'lorbeer', 'thymian', 'rosmarin', 'piment', 'paprika-rauch', 'szechuan'], tipp: 'Aufs Steak kommt nach dem Braten grob gemahlener Pfeffer. In den Schmorbraten gehören Lorbeer, Wacholder und Piment.' },
-  { id: 'hack', name: 'Hackfleisch', gruppe: 'Fleisch und Fisch', gewuerze: ['paprika', 'kreuzkuemmel', 'oregano', 'majoran', 'piment', 'zimt', 'chiliflocken', 'muskat'], tipp: 'Majoran und Paprika für die Frikadelle, Oregano für die Bolognese, Kreuzkümmel, Piment und Zimt für die orientalische Richtung.' },
-  { id: 'lamm', name: 'Lamm', gruppe: 'Fleisch und Fisch', gewuerze: ['kreuzkuemmel', 'rosmarin', 'thymian', 'koriander', 'zimt', 'minze', 'ras-el-hanout', 'sumach'], tipp: 'Rosmarin und Thymian sind die mediterrane Wahl, Kreuzkümmel, Zimt und Ras el Hanout die orientalische.' },
-  { id: 'schwein', name: 'Schwein und Braten', gruppe: 'Fleisch und Fisch', gewuerze: ['kuemmel', 'majoran', 'wacholder', 'fenchel', 'paprika', 'pfeffer', 'lorbeer', 'nelken'], tipp: 'Kümmel und Majoran gehören zum Krustenbraten. Fenchelsamen passen sehr gut zu Bauch und Bratwurst.' },
-  { id: 'gefluegel', name: 'Hähnchen und Geflügel', gruppe: 'Fleisch und Fisch', gewuerze: ['paprika', 'thymian', 'kurkuma', 'curry', 'rosmarin', 'ingwer', 'ras-el-hanout', 'zitronenmyrte', 'szechuan'], tipp: 'Hähnchen ist mild und folgt jeder Richtung: Paprika und Thymian fürs Brathähnchen, Curry und Ingwer für die Pfanne.' },
-  { id: 'wild', name: 'Wild und Ente', gruppe: 'Fleisch und Fisch', gewuerze: ['wacholder', 'piment', 'lorbeer', 'nelken', 'zimt', 'sternanis', 'thymian', 'pfeffer'], tipp: 'Wacholder, Piment und Lorbeer sind die Basis jeder Wildbeize. Sternanis und Zimt passen zur Ente mit Orange.' },
-  { id: 'fisch', name: 'Fisch und Meeresfrüchte', gruppe: 'Fleisch und Fisch', gewuerze: ['fenchel', 'pfeffer-weiss', 'safran', 'koriander', 'rosa-beeren', 'zitronenmyrte', 'kurkuma', 'chiliflocken', 'galgant'], tipp: 'Fisch braucht feine Gewürze. Fenchelsamen und weißer Pfeffer für hellen Fisch, Safran für Suppen und Muscheln.' },
-  { id: 'grillen', name: 'Grillen und Marinaden', gruppe: 'Fleisch und Fisch', gewuerze: ['paprika-rauch', 'pfeffer', 'kreuzkuemmel', 'thymian', 'rosmarin', 'chipotle', 'koriander', 'harissa'], tipp: 'Geräucherte Paprika und Chipotle bringen Rauch ohne Feuer. Getrocknete Kräuter erst gegen Ende zugeben, sie verbrennen schnell.' },
-
-  { id: 'apfel', name: 'Apfel und Birne', gruppe: 'Süßes und Gebäck', gewuerze: ['zimt', 'vanille', 'kardamom', 'nelken', 'sternanis', 'muskat', 'ingwer', 'zimtblueten'], tipp: 'Zimt ist gesetzt. Kardamom macht Apfelkuchen frischer, Sternanis und Nelken gehören ins Kompott.' },
-  { id: 'pflaume', name: 'Pflaume und Kirsche', gruppe: 'Süßes und Gebäck', gewuerze: ['zimt', 'sternanis', 'nelken', 'vanille', 'kardamom', 'piment', 'pfeffer'], tipp: 'Zimt und Sternanis tragen Pflaumenmus und Röster. Eine Spur schwarzer Pfeffer hebt die Frucht.' },
-  { id: 'beeren', name: 'Beeren und Erdbeeren', gruppe: 'Süßes und Gebäck', gewuerze: ['vanille', 'pfeffer', 'rosa-beeren', 'minze', 'basilikum', 'kardamom', 'lavendel', 'zitronenmyrte'], tipp: 'Erdbeeren mit frisch gemahlenem Pfeffer sind ein Klassiker. Rosa Beeren und Minze passen zu allen roten Früchten.' },
-  { id: 'zitrus', name: 'Orange und Zitrone', gruppe: 'Süßes und Gebäck', gewuerze: ['kardamom', 'zimt', 'vanille', 'sternanis', 'nelken', 'ingwer', 'safran', 'rosa-beeren'], tipp: 'Orange und Kardamom teilen ihre frische Note. Mit Zimt, Nelken und Sternanis wird daraus Winter.' },
-  { id: 'schokolade', name: 'Schokolade und Kakao', gruppe: 'Süßes und Gebäck', gewuerze: ['rohkakao', 'zimt', 'vanille', 'cayenne', 'kardamom', 'piment', 'muskat', 'chipotle'], tipp: 'Zimt und Vanille machen Kakao rund, eine Prise Cayenne macht ihn lebendig. Kardamom passt besonders zu dunkler Schokolade.' },
-  { id: 'milchreis', name: 'Milchreis, Grießbrei und Porridge', gruppe: 'Süßes und Gebäck', gewuerze: ['zimt', 'vanille', 'kardamom', 'muskat', 'safran', 'sternanis', 'pumpkin-spice'], tipp: 'Zimt obenauf, Vanille und Kardamom in die Milch. Safran färbt und gibt eine feine Honignote.' },
-  { id: 'weihnachten', name: 'Weihnachtsgebäck und Lebkuchen', gruppe: 'Süßes und Gebäck', gewuerze: ['zimt', 'nelken', 'kardamom', 'piment', 'muskat', 'sternanis', 'ingwer', 'koriander', 'pfeffer'], tipp: 'Lebkuchengewürz ist eine Mischung aus genau diesen Gewürzen. Zimt führt, Nelken und Piment sparsam dosieren.' },
-  { id: 'hefe', name: 'Hefegebäck und Brot', gruppe: 'Süßes und Gebäck', gewuerze: ['kardamom', 'zimt', 'vanille', 'safran', 'kuemmel', 'fenchel', 'koriander', 'schwarzkuemmel'], tipp: 'Kardamom gehört in süßen Hefeteig, Zimt in die Schnecke. Ins Brot kommen Kümmel, Fenchel und Koriander, aufs Fladenbrot Schwarzkümmel.' },
-
-  { id: 'kaffee', name: 'Kaffee', gruppe: 'Getränke', gewuerze: ['kardamom', 'zimt', 'vanille', 'muskat', 'rohkakao', 'nelken', 'sternanis'], tipp: 'Eine angedrückte Kardamomkapsel im Kaffeepulver ist die arabische Art. Zimt und Kakao passen auf den Milchschaum.' },
-  { id: 'tee', name: 'Tee und Chai', gruppe: 'Getränke', gewuerze: ['kardamom', 'zimt', 'ingwer', 'nelken', 'pfeffer', 'sternanis', 'fenchel', 'minze'], tipp: 'Für Chai werden Kardamom, Zimt, Ingwer, Nelken und Pfeffer mit dem Tee aufgekocht. Fenchel macht ihn süßer.' },
-  { id: 'gluehwein', name: 'Glühwein und Punsch', gruppe: 'Getränke', gewuerze: ['gluehwein', 'zimt', 'nelken', 'sternanis', 'kardamom', 'piment', 'vanille', 'zimtblueten'], tipp: 'Ganze Gewürze verwenden und nur ziehen lassen, nicht kochen. Zimtstange, Nelken und Sternanis sind die Basis.' },
-  { id: 'goldene-milch', name: 'Goldene Milch und Lattes', gruppe: 'Getränke', gewuerze: ['kurkuma', 'ingwer', 'zimt', 'pfeffer', 'kardamom', 'muskat', 'vanille'], tipp: 'Kurkuma gibt die Farbe, Ingwer und Pfeffer die Schärfe, Zimt und Kardamom die Süße.' },
-
-  { id: 'suppe', name: 'Brühe und Eintopf', gruppe: 'Suppen, Salate und Dips', gewuerze: ['lorbeer', 'piment', 'pfeffer', 'wacholder', 'nelken', 'muskat', 'majoran', 'thymian', 'galgant'], tipp: 'Lorbeer, Piment und Pfefferkörner kochen von Anfang an mit. Majoran gehört in Kartoffel- und Erbsensuppe, Muskat in helle Suppen.' },
-  { id: 'salat', name: 'Salat und Dressing', gruppe: 'Suppen, Salate und Dips', gewuerze: ['pfeffer', 'sumach', 'zahtar', 'rosa-beeren', 'basilikum', 'oregano', 'minze', 'chiliflocken'], tipp: 'Sumach ersetzt einen Teil der Säure im Dressing. Rosa Beeren und Zahtar werden erst am Tisch darübergestreut.' },
-  { id: 'joghurt', name: 'Joghurt und Dips', gruppe: 'Suppen, Salate und Dips', gewuerze: ['minze', 'kreuzkuemmel', 'sumach', 'zahtar', 'schwarzkuemmel', 'paprika', 'chiliflocken', 'harissa'], tipp: 'Getrocknete Minze und Kreuzkümmel machen aus Joghurt eine Raita. Harissa oder Paprika geben Farbe und Schärfe.' }
+  {"id":"kuerbis","name":"Kürbis","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["muskat","zimt","ingwer","kreuzkuemmel","chiliflocken","curry","pumpkin-spice","ras-el-hanout","kreuzkuemmel-koriander-muskat","voatsiperifery","tonka","bombay-curry","kartoffelwuerzer"],"tipp":"Die Süße von Hokkaido und Butternut verträgt warme Gewürze. In die Suppe passen Ingwer und Curry, aufs Ofengemüse Kreuzkümmel und Chili.","aliases":"kürbissuppe kürbiskuchen pumpkin hokkaido butternut ofenkürbis","directions":[["Für cremige Suppe","Ingwer und Curry mitgaren; Muskat erst am Ende frisch darüberreiben."],["Für Ofenkürbis","Kreuzkümmel mit etwas Öl verteilen. Chili nach gewünschter Schärfe ergänzen."],["Für Kuchen & Latte","Zimt oder Pumpkin Spice wählen. Die fertige Mischung bringt schon mehrere Gewürze mit."]]},
+  {"id":"kartoffeln","name":"Kartoffeln","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["rosmarin","muskat","kartoffelwuerzer","kuemmel","majoran","paprika","thymian","kurkuma","pfeffer","pfeffer-weiss","kraeuter-provence","curry","kreuzkuemmel-koriander-muskat","fermentierter-kampot","kampot-schwarz","voatsiperifery","tonka","bombay-curry","mediterrane-mischung","sumach"],"tipp":"Muskat gehört ins Püree, Kümmel und Majoran zu Bratkartoffeln, Rosmarin und Paprika zu Kartoffeln aus dem Ofen.","aliases":"kartoffelpüree kartoffelbrei kartoffelsuppe bratkartoffeln kartoffelgratin pommes","directions":[["Für Püree","Muskat frisch und sparsam am Ende hineinreiben."],["Aus dem Ofen","Rosmarin fein hacken und mit Öl und Paprika verteilen."],["Aus der Pfanne","Kümmel mitgaren; Majoran gegen Ende zugeben."]]},
+  {"id":"karotten","name":"Karotten","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kreuzkuemmel","koriander","ingwer","zimt","fenchel","kardamom","ras-el-hanout","kreuzkuemmel-koriander-muskat","kampot-rot","voatsiperifery","bombay-curry","kartoffelwuerzer","ingwer-chili-szechuan"],"tipp":"Karotten sind süß und nehmen erdige wie zitrische Gewürze gut an. Kreuzkümmel und Koriander zusammen sind der Klassiker.","aliases":"möhre möhren karottensuppe möhrensuppe","directions":[]},
+  {"id":"tomaten","name":"Tomaten","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["basilikum","oregano","thymian","lorbeer","chiliflocken","paprika-rauch","pfeffer","zimt","kraeuter-provence","fermentierter-kampot","kampot-schwarz","mediterrane-mischung","sumach"],"tipp":"Zur frischen Tomate passt Basilikum, in die gekochte Sauce Oregano, Thymian und Lorbeer. Eine Prise Zimt rundet lang gekochte Saucen ab.","aliases":"tomatensoße tomatensauce pizza pasta nudeln spaghetti","directions":[]},
+  {"id":"blumenkohl","name":"Blumenkohl und Brokkoli","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kurkuma","kreuzkuemmel","muskat","curry","schwarzkuemmel","paprika","garam-masala","pfeffer-weiss","bockshornklee","kreuzkuemmel-koriander-muskat","bombay-curry","kartoffelwuerzer"],"tipp":"Mild im Eigengeschmack, deshalb dankbar für kräftige Gewürze. Im Ofen mit Kurkuma und Kreuzkümmel, in heller Sauce mit Muskat.","aliases":"brokkoli broccoli ofenblumenkohl","directions":[]},
+  {"id":"rote-bete","name":"Rote Bete","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kuemmel","kreuzkuemmel","koriander","nelken","piment","wacholder","sumach"],"tipp":"Kümmel und Kreuzkümmel passen zu gegarter Roter Bete, Sumach zum Salat. Nelken, Piment und Wacholder eignen sich sparsam für eingelegte Bete.","aliases":"rote beete rote bete beten","directions":[]},
+  {"id":"kohl","name":"Kohl, Rotkohl und Sauerkraut","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kuemmel","wacholder","lorbeer","nelken","piment","zimt","pfeffer","gluehwein"],"tipp":"Kümmel und Wacholder gehören ins Sauerkraut, Nelken, Lorbeer und etwas Zimt in den Rotkohl.","aliases":"weißkohl weisskohl spitzkohl rotkraut blaukraut wirsing","directions":[]},
+  {"id":"spinat","name":"Spinat und Mangold","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["muskat","pfeffer","kreuzkuemmel","chiliflocken","garam-masala"],"tipp":"Muskat passt zu Rahmspinat und Mangold. Für ein indisch gewürztes Spinatgericht bieten sich Kreuzkümmel und Garam Masala an.","aliases":"blattspinat rahmspinat palak","directions":[]},
+  {"id":"aubergine","name":"Aubergine","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kreuzkuemmel","paprika-rauch","koriander","zahtar","sumach","harissa","oregano","zimt","ras-el-hanout","fermentierter-kampot","voatsiperifery","mediterrane-mischung"],"tipp":"Aubergine saugt Aromen auf. Geräucherte Paprika und Kreuzkümmel geben Tiefe, Sumach und Zahtar Frische.","aliases":"melanzani babaganoush baba ganoush","directions":[]},
+  {"id":"zucchini","name":"Zucchini und Paprikagemüse","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["thymian","oregano","basilikum","kraeuter-provence","chiliflocken","zahtar","fermentierter-kampot","mediterrane-mischung","kartoffelwuerzer","ingwer-chili-szechuan","szechuan"],"tipp":"Sommergemüse mag mediterrane Kräuter. Getrocknete Minze passt überraschend gut zu gebratener Zucchini.","aliases":"zucchinis ratatouille paprika gemüse","directions":[]},
+  {"id":"pilze","name":"Pilze","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["thymian","pfeffer","wacholder","rosmarin","paprika-rauch","muskat","lorbeer","fermentierter-kampot","kampot-schwarz","tasmanischer-pfeffer","voatsiperifery"],"tipp":"Thymian und frisch gemahlener Pfeffer genügen oft. Wacholder betont das Waldige.","aliases":"champignon champignons pfifferlinge steinpilz pilzpfanne","directions":[["Klassisch","Thymian mitgaren und frisch gemahlenen Pfeffer zum Schluss zugeben."],["Waldig","Wenig zerstoßenen Wacholder mitgaren; grobe Stücke vor dem Servieren entfernen."],["Cremig","Eine helle Pilzsauce mit wenigen frischen Muskatabrieben abrunden."]]},
+  {"id":"linsen","name":"Linsen und Dal","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kreuzkuemmel","kurkuma","koriander","ingwer","garam-masala","curry","lorbeer","chiliflocken","kardamom-schwarz","bockshornklee","kreuzkuemmel-koriander-muskat","kampot-schwarz","voatsiperifery","bombay-curry"],"tipp":"Kreuzkümmel, Kurkuma und Koriander passen gut zu einem Dal. Garam Masala kann das Gericht zum Schluss abrunden.","aliases":"dahl dhal dal linsensuppe linseneintopf rote linsen","directions":[["Für Dal","Kreuzkümmel, Kurkuma und Koriander bilden eine würzige Basis."],["Für Eintopf","Lorbeer mitgaren und vor dem Servieren herausnehmen."],["Zum Abrunden","Garam Masala gegen Ende einrühren; Chili nach Geschmack dosieren."]]},
+  {"id":"kichererbsen","name":"Kichererbsen und Hummus","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kreuzkuemmel","paprika-rauch","koriander","sumach","zahtar","ras-el-hanout","harissa","kreuzkuemmel-koriander-muskat","bombay-curry"],"tipp":"Kreuzkümmel passt in viele Hummus-Varianten, Sumach oder Zahtar als Topping. Geräucherte Paprika würzt geröstete Kichererbsen.","aliases":"humus hummus falafel","directions":[]},
+  {"id":"bohnen","name":"Bohnen und Chili","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["kreuzkuemmel","chipotle","paprika-rauch","oregano","koriander","zimt","rohkakao","lorbeer","cayenne"],"tipp":"Kreuzkümmel und Chipotle passen zu Chili mit Bohnen. Wenig ungesüßter Kakao und eine Prise Zimt können eine kräftige Tomatensauce abrunden.","aliases":"chili con carne chili sin carne kidneybohnen kidney beans","directions":[]},
+  {"id":"reis","name":"Reis","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["safran","kardamom","zimt","nelken","lorbeer","kurkuma","kreuzkuemmel","sternanis","kardamom-schwarz","galgant","curry","garam-masala","kreuzkuemmel-koriander-muskat","fermentierter-kampot","kampot-schwarz","bombay-curry","ingwer-chili-szechuan"],"tipp":"Kardamom, Zimt oder Nelken passen zu gewürztem Reis und Pilaw. Safran ist eine eigene Richtung, etwa für Risotto oder Paella. Nicht alle Gewürze zusammen verwenden.","aliases":"risotto pilaw pilau biryani","directions":[]},
+  {"id":"eier","name":"Eier","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["pfeffer","paprika","kurkuma","muskat","chiliflocken","zahtar","schwarzkuemmel","pfeffer-weiss","fermentierter-kampot","kampot-schwarz"],"tipp":"Pfeffer und Paprika passen zu Ei. Zahtar oder Schwarzkümmel geben einem Spiegelei eine andere Richtung; Muskat passt besonders zu einer cremigen Eierspeise.","aliases":"ei rührei spiegelei omelett omlette","directions":[]},
+  {"id":"kaese","name":"Käse, Feta und Quark","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["thymian","fermentierter-kampot","pfeffer","rosa-beeren","zahtar","schwarzkuemmel","kuemmel","chiliflocken","oregano","kreuzkuemmel-koriander-muskat","kampot-schwarz","kampot-rot","tasmanischer-pfeffer"],"tipp":"Thymian ergänzt Ziegenkäse; fermentierter Kampot Pfeffer setzt einen saftigen, salzigen Akzent auf Burrata oder Frischkäse. Für Feta sind Oregano und Zahtar weitere Möglichkeiten. Kreuzkümmel, Koriander und wenig Muskat passen in Quark und auf Käsebrot.","aliases":"käse feta schafskäse ziegenkäse quark hüttenkäse","directions":[]},
+  {"id":"rind","name":"Rind und Steak","gruppe":"Fleisch und Fisch","gewuerze":["pfeffer","wacholder","lorbeer","thymian","rosmarin","piment","paprika-rauch","szechuan","fermentierter-kampot","kampot-schwarz","kampot-rot","tasmanischer-pfeffer","voatsiperifery","ingwer-chili-szechuan"],"tipp":"Aufs Steak kommt nach dem Braten grob gemahlener Pfeffer. In den Schmorbraten gehören Lorbeer, Wacholder und Piment.","aliases":"rindfleisch rinderbraten rindersteak steak gulasch","directions":[]},
+  {"id":"hack","name":"Hackfleisch","gruppe":"Fleisch und Fisch","gewuerze":["paprika","kreuzkuemmel","oregano","majoran","piment","zimt","chiliflocken","muskat"],"tipp":"Majoran und Paprika passen zu Frikadellen. Kreuzkümmel, Piment oder eine kleine Prise Zimt geben Köfte und ähnlichen Gerichten eine andere Richtung.","aliases":"hackfleisch frikadellen buletten köfte koefte burger bolognese","directions":[]},
+  {"id":"lamm","name":"Lamm","gruppe":"Fleisch und Fisch","gewuerze":["kreuzkuemmel","rosmarin","thymian","koriander","zimt","ras-el-hanout","sumach","kampot-schwarz","tasmanischer-pfeffer"],"tipp":"Rosmarin und Thymian sind die mediterrane Wahl, Kreuzkümmel, Zimt und Ras el Hanout die orientalische.","aliases":"lammfleisch lammkeule lammkotelett","directions":[]},
+  {"id":"schwein","name":"Schwein und Braten","gruppe":"Fleisch und Fisch","gewuerze":["kuemmel","majoran","wacholder","fenchel","paprika","pfeffer","lorbeer","nelken"],"tipp":"Kümmel und Majoran gehören zum Krustenbraten. Fenchelsamen passen sehr gut zu Bauch und Bratwurst.","aliases":"schweinefleisch schweinebraten schweinebauch krustenbraten","directions":[]},
+  {"id":"gefluegel","name":"Hähnchen und Geflügel","gruppe":"Fleisch und Fisch","gewuerze":["paprika","thymian","kurkuma","curry","rosmarin","ingwer","ras-el-hanout","zitronenmyrte","szechuan","cayenne","galgant","kraeuter-provence","garam-masala","fermentierter-kampot","kampot-schwarz","bombay-curry","mediterrane-mischung","ingwer-chili-szechuan"],"tipp":"Hähnchen ist mild und folgt jeder Richtung: Paprika und Thymian fürs Brathähnchen, Curry und Ingwer für die Pfanne.","aliases":"huhn hühnchen haehnchen hähnchen huhnerfleisch hühnerfleisch chicken pute putenfleisch putenbrust","directions":[["Aus dem Ofen","Paprika und Thymian mit etwas Öl zu einer Würzpaste verrühren."],["Aus der Pfanne","Curry und Ingwer kurz anschwitzen, dann mit Flüssigkeit ablöschen."],["Mit frischer Note","Zitronenmyrte sparsam zum Schluss zugeben."]]},
+  {"id":"wild","name":"Wild und Ente","gruppe":"Fleisch und Fisch","gewuerze":["wacholder","piment","lorbeer","nelken","zimt","sternanis","thymian","pfeffer","kampot-schwarz","kampot-rot","tasmanischer-pfeffer","voatsiperifery"],"tipp":"Wacholder, Piment und Lorbeer passen zu Wildgerichten. Sternanis und Zimt ergänzen Ente mit Orange.","aliases":"wildfleisch wildbraten reh hirsch ente entenbrust","directions":[]},
+  {"id":"fisch","name":"Fisch und Meeresfrüchte","gruppe":"Fleisch und Fisch","gewuerze":["fenchel","pfeffer-weiss","safran","koriander","rosa-beeren","zitronenmyrte","kurkuma","chiliflocken","galgant","fermentierter-kampot","tasmanischer-pfeffer","bombay-curry","ingwer-chili-szechuan","szechuan"],"tipp":"Fisch braucht feine Gewürze. Fenchelsamen und weißer Pfeffer für hellen Fisch, Safran für Suppen und Muscheln.","aliases":"lachs forelle dorade kabeljau garnelen muscheln meeresfrüchte","directions":[]},
+  {"id":"grillen","name":"Grillen und Marinaden","gruppe":"Fleisch und Fisch","gewuerze":["paprika-rauch","pfeffer","kreuzkuemmel","thymian","rosmarin","chipotle","koriander","harissa","cayenne","fermentierter-kampot","mediterrane-mischung","ingwer-chili-szechuan"],"tipp":"Geräucherte Paprika und Chipotle geben Marinaden eine Rauchnote. Kräuter in Marinaden vor direkter großer Hitze schützen, damit sie nicht verbrennen.","aliases":"grill grillgewürz bbq barbecue marinade marinaden","directions":[]},
+  {"id":"apfel","name":"Apfel und Birne","gruppe":"Süßes und Gebäck","gewuerze":["zimt","vanille","kardamom","nelken","sternanis","muskat","ingwer","zimtblueten","pumpkin-spice","gluehwein"],"tipp":"Zimt ist ein Klassiker für Apfel und Birne. Kardamom passt in Kuchen; Sternanis und Nelken eignen sich sparsam für Kompott.","aliases":"apfelkuchen apfelmus äpfel apfelstrudel birnen birnenkuchen bratapfel","directions":[["Für Kuchen","Zimt und wenig Kardamom direkt unter die Apfelfüllung mischen."],["Für Kompott","Sternanis oder eine ganze Nelke mitziehen lassen und anschließend entfernen."],["Für Bratapfel","Vanille und Zimt passen zu einer Füllung aus Nüssen und Rosinen."]]},
+  {"id":"pflaume","name":"Pflaume und Kirsche","gruppe":"Süßes und Gebäck","gewuerze":["zimt","sternanis","nelken","vanille","kardamom","piment","pfeffer","kampot-rot"],"tipp":"Zimt und Sternanis tragen Pflaumenmus und Röster. Eine Spur schwarzer Pfeffer hebt die Frucht.","aliases":"zwetschge zwetschgen pflaumenmus kirschkuchen kirschkompott","directions":[]},
+  {"id":"beeren","name":"Beeren und Erdbeeren","gruppe":"Süßes und Gebäck","gewuerze":["vanille","pfeffer","rosa-beeren","minze","basilikum","kardamom","lavendel","zitronenmyrte","kampot-rot","tasmanischer-pfeffer"],"tipp":"Vanille passt zu Beeren-Desserts. Wenig schwarzer Pfeffer oder Rosa Beeren können Erdbeeren ergänzen; Pfefferminze und Lavendel sehr zurückhaltend dosieren.","aliases":"erdbeere erdbeeren himbeeren blaubeeren heidelbeeren johannisbeeren","directions":[]},
+  {"id":"zitrus","name":"Orange und Zitrone","gruppe":"Süßes und Gebäck","gewuerze":["kardamom","zimt","vanille","sternanis","nelken","ingwer","safran","rosa-beeren","tonka"],"tipp":"Orange und Kardamom teilen ihre frische Note. Mit Zimt, Nelken und Sternanis wird daraus Winter.","aliases":"orangen zitronen clementine mandarine zitrusfrüchte","directions":[]},
+  {"id":"schokolade","name":"Schokolade und Kakao","gruppe":"Süßes und Gebäck","gewuerze":["zimt","vanille","cayenne","kardamom","piment","muskat","chipotle","minze","kampot-schwarz","kampot-rot","tasmanischer-pfeffer","voatsiperifery","tonka","kaffeegewuerz-suess","kaffeegewuerz-pikant"],"tipp":"Zimt und Vanille machen Kakao rund, eine Prise Cayenne macht ihn lebendig. Kardamom passt besonders zu dunkler Schokolade.","aliases":"kakaopulver trinkschokolade heißer kakao heisse schokolade brownie brownies schokoladenkuchen","directions":[]},
+  {"id":"milchreis","name":"Milchreis, Grießbrei und Porridge","gruppe":"Süßes und Gebäck","gewuerze":["zimt","vanille","kardamom","muskat","safran","sternanis","pumpkin-spice","rohkakao","tonka","kaffeegewuerz-suess","kaffeegewuerz-pikant","zimtblueten"],"tipp":"Zimt passt obenauf, Vanille und Kardamom können in der Milch mitziehen. Safran färbt goldgelb und schmeckt würzig-feinherb. Tonkabohne nur sehr sparsam frisch hineinreiben.","aliases":"grießbrei griessbrei haferbrei porridge overnight oats","directions":[]},
+  {"id":"weihnachten","name":"Weihnachtsgebäck und Lebkuchen","gruppe":"Süßes und Gebäck","gewuerze":["zimt","nelken","kardamom","piment","muskat","sternanis","ingwer","koriander","pfeffer","tonka","zimtblueten"],"tipp":"Zimt, Nelken und Kardamom bringen winterlichen Duft ins Gebäck. Nicht alle Gewürze zugleich verwenden; besonders Nelken und Piment sparsam dosieren.","aliases":"plätzchen plaetzchen lebkuchen spekulatius pfeffernüsse weihnachtsgebäck","directions":[]},
+  {"id":"hefe","name":"Hefegebäck und Brot","gruppe":"Süßes und Gebäck","gewuerze":["kardamom","zimt","vanille","safran","kuemmel","fenchel","koriander","schwarzkuemmel","lavendel","tonka","kaffeegewuerz-suess"],"tipp":"Für süßes Hefegebäck passen Zimt, Kardamom oder Vanille. Kümmel, Fenchel und Koriander eignen sich für herzhaftes Brot, Schwarzkümmel für Fladenbrot.","aliases":"zimtschnecken hefeteig hefeschnecken brot fladenbrot","directions":[]},
+  {"id":"kaffee","name":"Kaffee","gruppe":"Getränke","gewuerze":["zimt","kardamom","kaffeegewuerz-suess","vanille","muskat","rohkakao","nelken","kaffeegewuerz-pikant"],"tipp":"Kardamom ist in arabischen Kaffeezubereitungen verbreitet. Zimt, Vanille und Kakao sind weitere Möglichkeiten; Nelken und Muskat nur als kleine Prise.","aliases":"espresso cappuccino latte macchiato eiskaffee","directions":[["Warm & vertraut","Eine kleine Prise Zimt auf den Milchschaum oder in den fertigen Kaffee geben."],["Frisch & würzig","Wenig frisch gemörserte Kardamomsaat mit aufbrühen."],["Herb & schokoladig","Etwas Rohkakao erst mit einem Schluck Kaffee glatt rühren, dann aufgießen."]]},
+  {"id":"tee","name":"Tee und Chai","gruppe":"Getränke","gewuerze":["kardamom","zimt","ingwer","nelken","pfeffer","sternanis","fenchel","minze","zimtblueten"],"tipp":"Für Chai werden Kardamom, Zimt, Ingwer, Nelken und Pfeffer mit dem Tee aufgekocht. Fenchel macht ihn süßer.","aliases":"chai masala chai tee gewürztee","directions":[]},
+  {"id":"gluehwein","name":"Glühwein und Punsch","gruppe":"Getränke","gewuerze":["gluehwein","zimt","nelken","sternanis","kardamom","piment","vanille","zimtblueten"],"tipp":"Zimtstange, Nelken und Sternanis sind eine klassische Basis; eine fertige Glühweinmischung ist eine praktische Alternative. In Wein oder Saft nur ziehen lassen, nicht sprudelnd kochen. Ganze Gewürze entfernen, Pulver nach Wunsch im Teefilter ziehen lassen.","aliases":"glühwein gluhwein punsch kinderpunssch kinderpunsch heißer apfelsaft","directions":[]},
+  {"id":"goldene-milch","name":"Goldene Milch und Lattes","gruppe":"Getränke","gewuerze":["kurkuma","ingwer","zimt","pfeffer","kardamom","vanille","galgant"],"tipp":"Kurkuma gibt der Goldenen Milch ihre Farbe. Ingwer, Pfeffer oder Galgant bringen Würze; Zimt und Kardamom ergänzen süßlich duftende Noten, ohne Zucker zu ersetzen.","aliases":"goldene milch golden milk kurkuma latte kurkumalatte lattes","directions":[]},
+  {"id":"suppe","name":"Brühe und Eintopf","gruppe":"Suppen, Salate und Dips","gewuerze":["lorbeer","piment","pfeffer","muskat","majoran","thymian","galgant","pfeffer-weiss","cayenne","kreuzkuemmel-koriander-muskat","bombay-curry","kartoffelwuerzer","ingwer-chili-szechuan"],"tipp":"Lorbeer und Pfeffer passen zu vielen Brühen. Majoran eignet sich für Kartoffel- und Erbseneintopf, Muskat und weißer Pfeffer für helle Cremesuppen; Galgant für asiatische Suppen.","aliases":"suppe suppen eintopf brühe bouillon kartoffeleintopf","directions":[]},
+  {"id":"salat","name":"Salat und Dressing","gruppe":"Suppen, Salate und Dips","gewuerze":["pfeffer","sumach","zahtar","rosa-beeren","basilikum","oregano","minze","chiliflocken"],"tipp":"Sumach ersetzt einen Teil der Säure im Dressing. Rosa Beeren und Zahtar werden erst am Tisch darübergestreut.","aliases":"salate salatsauce salatsoße dressing vinaigrette fattoush","directions":[["Fruchtig-herb","Sumach bringt trockene Säure und passt besonders zu Tomaten und Gurken."],["Krautig","Oregano oder Basilikum im Dressing kurz ziehen lassen."],["Als Topping","Rosa Beeren leicht zerdrücken oder Zahtar über den fertigen Salat streuen."]]},
+  {"id":"joghurt","name":"Joghurt und Dips","gruppe":"Suppen, Salate und Dips","gewuerze":["kreuzkuemmel","sumach","zahtar","minze","schwarzkuemmel","paprika","chiliflocken","harissa","cayenne","zitronenmyrte","kreuzkuemmel-koriander-muskat","tonka","bombay-curry","kaffeegewuerz-suess","mediterrane-mischung","kartoffelwuerzer"],"tipp":"Für herzhafte Dips passen Kreuzkümmel oder Sumach; Harissa ist eine scharfe Variante. Für süßen Joghurt eignen sich Zimt, Kardamom oder sehr wenig frisch geriebene Tonkabohne. Wähle eine Richtung, statt alles zu mischen.","aliases":"joghurt jogurt yogurt dip dips tzatziki zaziki raita","directions":[]},
+  {"id":"pasta","name":"Pasta und Pizza","gruppe":"Herzhafte Gerichte","gewuerze":["mediterrane-mischung","oregano","fermentierter-kampot","basilikum","pfeffer","kampot-schwarz","chiliflocken","muskat","thymian"],"tipp":"Mediterrane Kräuter passen zu Tomatensauce und Pizza. Fermentierten Kampot Pfeffer erst auf die fertige Pasta geben; bei hellen Saucen oder Spinatfüllungen setzt wenig Muskat einen warmen Akzent.","aliases":"nudeln nudel pasta pizza spaghetti penne lasagne ravioli tomatensauce","directions":[]},
+  {"id":"avocado","name":"Avocado","gruppe":"Gemüse und Hülsenfrüchte","gewuerze":["fermentierter-kampot","sumach","chiliflocken","pfeffer","kampot-schwarz","kreuzkuemmel","zahtar"],"tipp":"Fermentierter Kampot Pfeffer bringt saftige, salzige Würze aufs Avocadobrot. Sumach gibt fruchtige Säure, Chili etwas Schärfe. Für Guacamole genügt zusätzlich eine kleine Prise Kreuzkümmel.","aliases":"avocado avocadobrot guacamole avocado toast","directions":[]},
+  {"id":"drinks","name":"Longdrinks und alkoholfreie Cocktails","gruppe":"Getränke","gewuerze":["tasmanischer-pfeffer","szechuan","rosa-beeren","wacholder","kardamom","minze"],"tipp":"Tasmanischer Pfeffer kann helle Drinks violett-rötlich färben; Timut bringt Grapefruitduft. Wenige leicht angestoßene Beeren verwenden und vor dem Nachwürzen probieren. Wacholder ist eine eigene herbe Richtung, Pfefferminze nur sparsam dosieren.","aliases":"drinks cocktail cocktails mocktail mocktails longdrink gin tonic gin tonic alkoholfrei","directions":[]}
 ];
 
-function normal(text) { return String(text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss'); }
+function normal(text) { return String(text || '').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9]+/g,' ').trim(); }
 function gewuerz(id) { return GEWUERZE.find(g => g.id === id) || null; }
 function zutat(id) { return ZUTATEN.find(z => z.id === id) || null; }
 /* Alle Zutaten, zu denen ein Gewuerz genannt ist. */
 function passtZu(id) { return ZUTATEN.filter(z => z.gewuerze.includes(id)); }
 /* Andere Gewuerze mit demselben Aromastoff. */
 function auchIn(stoff, ausserId) { return GEWUERZE.filter(g => g.id !== ausserId && g.oele.includes(stoff)); }
-function suche(liste, text) { const q = normal(text).trim(); return q ? liste.filter(e => normal(e.name).includes(q)) : liste; }
+function suche(liste, text) { const tokens = normal(text).split(/\s+/).filter(Boolean); return liste.filter(e => { const hay = normal(e.name + ' ' + e.id + ' ' + (e.aliases || '')); return tokens.every(q => hay.includes(q)); }); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { STOFFE, GEWUERZE, ZUTATEN, normal, gewuerz, zutat, passtZu, auchIn, suche };
+  module.exports = { STOFFE, SOURCES, GEWUERZE, ZUTATEN, normal, gewuerz, zutat, passtZu, auchIn, suche };
 }
 
 if (typeof document !== 'undefined') (function () {
   const $ = id => document.getElementById(id);
   const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
-  let sicht = 'zutat', gewaehlt = null;
+  let sicht = 'gewuerz', gewaehlt = null;
+
+  $('bestand').textContent = GEWUERZE.length + ' Gewürze & Mischungen · ' + ZUTATEN.length + ' Zutaten & Gerichte';
 
   function setzeAdresse() {
     const ziel = gewaehlt ? '#' + sicht + '=' + gewaehlt : '#' + sicht;
-    try { history.replaceState(null, '', ziel); } catch (e) { /* ohne Adresse weiter */ }
+    try { history.pushState(null, '', ziel); } catch (e) { /* ohne Adresse weiter */ }
   }
   function liesAdresse() {
     const m = location.hash.match(/^#(zutat|gewuerz)(?:=([a-z0-9-]+))?$/);
-    if (!m) return;
+    if (!m) { sicht = 'gewuerz'; gewaehlt = null; return; }
     sicht = m[1];
     gewaehlt = m[2] && (sicht === 'zutat' ? zutat(m[2]) : gewuerz(m[2])) ? m[2] : null;
   }
@@ -305,17 +480,16 @@ if (typeof document !== 'undefined') (function () {
     });
   }
 
-  function shopLink(g, text) {
-    const a = neu('a', 'shoplink', text || 'Im Shop ansehen');
-    a.href = SHOP + g.link;
-    return a;
-  }
-
   function zeigeZutat(z) {
     const ziel = $('ergebnis');
     ziel.appendChild(neu('span', 'klein-titel', 'Das passt zu'));
     ziel.appendChild(neu('h2', '', z.name));
     ziel.appendChild(neu('p', 'tipp', z.tipp));
+    if (z.directions && z.directions.length) {
+      const directions = neu('dl', 'steckbrief');
+      z.directions.forEach(([title, tip]) => { const row = neu('div'); row.append(neu('dt', '', title), neu('dd', '', tip)); directions.append(row); });
+      ziel.append(directions);
+    }
     const ul = neu('ul', 'karten');
     z.gewuerze.map(gewuerz).filter(Boolean).forEach(g => {
       const li = neu('li');
@@ -323,12 +497,13 @@ if (typeof document !== 'undefined') (function () {
       const name = neu('button', 'name', g.name); name.type = 'button'; name.title = 'Steckbrief von ' + g.name + ' zeigen';
       name.addEventListener('click', () => waehle('gewuerz', g.id, true));
       links.append(name, neu('div', 'art', g.art));
-      li.append(links, shopLink(g));
+      li.appendChild(links);
+      li.appendChild(neu('div', 'art', g.use));
       if (g.oele.length) { const s = neu('div', 'stoffe'); s.append(neu('b', '', 'Prägende Aromastoffe: '), g.oele.join(', ')); li.appendChild(s); }
       ul.appendChild(li);
     });
     ziel.appendChild(ul);
-    ziel.appendChild(neu('p', 'hint', 'Die wichtigsten Gewürze stehen oben. Ein Klick auf den Namen zeigt den Steckbrief.'));
+    ziel.appendChild(neu('p', 'hint', 'Wähle ein oder zwei passende Gewürze; du brauchst nicht alle zugleich. Ein Klick auf den Namen zeigt den Steckbrief.'));
   }
 
   function zeigeGewuerz(g) {
@@ -338,35 +513,42 @@ if (typeof document !== 'undefined') (function () {
     const dl = neu('dl', 'steckbrief');
     const zeile = (titel, inhalt) => { const d = neu('div'); const dd = neu('dd'); if (typeof inhalt === 'string') dd.textContent = inhalt; else dd.appendChild(inhalt); d.append(neu('dt', '', titel), dd); dl.appendChild(d); };
     zeile('Charakter', g.art);
-    if (g.oele.length) {
-      const box = neu('div');
-      g.oele.forEach(stoff => {
-        const s = neu('span', 'stoff');
-        s.append(neu('b', '', stoff), neu('span', 'wie', STOFFE[stoff] ? ' · ' + STOFFE[stoff] : ''));
-        const andere = auchIn(stoff, g.id);
-        if (andere.length) {
-          const a = neu('span', 'auch'); a.append('Auch in: ');
-          andere.forEach((x, i) => { const b = neu('button', 'wort', x.name); b.type = 'button'; b.addEventListener('click', () => waehle('gewuerz', x.id, true)); a.append(b, i < andere.length - 1 ? ', ' : ''); });
-          s.appendChild(a);
-        }
-        box.appendChild(s);
-      });
-      zeile('Prägende Aromastoffe', box);
-    } else if (g.mischung) {
-      zeile('Aromastoffe', 'Eine Mischung aus mehreren Gewürzen. Ihr Aroma setzt sich aus deren Aromastoffen zusammen.');
-    }
-    if (g.auch) zeile('Außerdem', g.auch);
+    zeile('Verwendung', g.use);
+    if (g.mischung) zeile('Zur Mischung', 'Die Beschreibung ist eine kulinarische Orientierung. Rezepturen unterscheiden sich; bei fertigen Mischungen Zutatenliste, Allergene und Salzgehalt prüfen.');
     const zu = passtZu(g.id);
     if (zu.length) {
       const box = neu('div');
-      zu.forEach((z, i) => { const b = neu('button', 'wort', z.name); b.type = 'button'; b.addEventListener('click', () => waehle('zutat', z.id, true)); box.append(b, i < zu.length - 1 ? ', ' : ''); });
+      zu.forEach((z, i) => { const b = neu('button', 'wort', (g.pairingLabels && g.pairingLabels[z.id]) || z.name); b.type = 'button'; b.addEventListener('click', () => waehle('zutat', z.id, true)); box.append(b, i < zu.length - 1 ? ', ' : ''); });
       zeile('Passt zu', box);
     }
     ziel.appendChild(dl);
-    const reihe = neu('div', 'reihe');
-    const knopf = neu('a', 'knopf', g.name + ' im Shop ansehen'); knopf.href = SHOP + g.link;
-    reihe.appendChild(knopf);
-    ziel.appendChild(reihe);
+    const details = neu('details');
+    details.append(neu('summary', '', 'Ätherische Öle & Aromawissen'));
+    const aroma = neu('div', 'aroma');
+    if (g.aromaNote) aroma.append(neu('p', '', g.aromaNote));
+    if (g.oele.length) {
+      g.oele.forEach(stoff => {
+        const s = neu('div', 'stoff');
+        s.append(neu('b', '', stoff), neu('span', 'wie', ' · ' + STOFFE[stoff]));
+        if (g.aromaScopes && g.aromaScopes[stoff]) s.append(neu('span', 'auch', 'Bezug: ' + g.aromaScopes[stoff]));
+        const andere = auchIn(stoff, g.id);
+        if (andere.length) {
+          const a = neu('span', 'auch'); a.append('Auch beschrieben in: ');
+          andere.forEach((x, i) => { const scope = x.aromaScopes && x.aromaScopes[stoff]; const b = neu('button', 'wort', x.name + (scope ? ' (' + scope + ')' : '')); b.type = 'button'; b.addEventListener('click', () => waehle('gewuerz', x.id, true)); a.append(b, i < andere.length - 1 ? ', ' : ''); });
+          s.append(a);
+        }
+        aroma.append(s);
+      });
+    } else aroma.append(neu('p', '', g.mischung ? 'Das Aroma setzt sich aus den enthaltenen Gewürzen zusammen. Ohne festgelegte Rezeptur lässt sich der Mischung kein einheitliches Duftstoffprofil zuordnen.' : 'Hier sind keine einzelnen flüchtigen Aromastoffe aufgeführt. Das bedeutet nicht, dass dieses Gewürz keine enthält.'));
+    if (g.auch) aroma.append(neu('p', '', g.auch));
+    aroma.append(neu('p', 'hint', 'Die Stoffangaben sind Literaturbeispiele und keine Produktanalysen. Herkunft, Sorte und Verarbeitung beeinflussen das Aromaprofil. Gemeinsame Duftstoffe allein bestimmen nicht, was gut zusammen schmeckt.'));
+    if (g.sources && g.sources.length) {
+      const refs = neu('details'); refs.append(neu('summary', '', 'Quellen zum Aromaprofil'));
+      const list = neu('ul');
+      g.sources.forEach(id => { const source = SOURCES[id], li = neu('li'), a = neu('a', '', source.title); a.href = source.url; li.append(a); list.append(li); });
+      refs.append(list); aroma.append(refs);
+    }
+    details.append(aroma); ziel.append(details);
   }
 
   function zeigeErgebnis(rollen) {
@@ -376,18 +558,19 @@ if (typeof document !== 'undefined') (function () {
     ziel.hidden = !e;
     if (!e) return;
     if (sicht === 'zutat') zeigeZutat(e); else zeigeGewuerz(e);
-    if (rollen) ziel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (rollen) { const h = ziel.querySelector('h2'); h.tabIndex = -1; h.focus({preventScroll:true}); ziel.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }
   }
 
   function waehle(neueSicht, id, rollen) {
     if (neueSicht !== sicht) { sicht = neueSicht; $('suche').value = ''; document.querySelector('input[name="sicht"][value="' + sicht + '"]').checked = true; }
-    gewaehlt = id;
+    gewaehlt = id; $('suche').value = '';
     setzeAdresse(); zeigeAuswahl(); zeigeErgebnis(rollen);
   }
 
   document.querySelectorAll('input[name="sicht"]').forEach(r => r.addEventListener('change', () => { sicht = r.value; gewaehlt = null; $('suche').value = ''; setzeAdresse(); zeigeAuswahl(); zeigeErgebnis(false); }));
   $('suche').addEventListener('input', zeigeAuswahl);
-  window.addEventListener('hashchange', () => { liesAdresse(); document.querySelector('input[name="sicht"][value="' + sicht + '"]').checked = true; zeigeAuswahl(); zeigeErgebnis(false); });
+  $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') { const list = suche(sicht === 'zutat' ? ZUTATEN : GEWUERZE, $('suche').value); if (list.length === 1) { e.preventDefault(); waehle(sicht, list[0].id, true); } } });
+  window.addEventListener('hashchange', () => { liesAdresse(); $('suche').value = '';  document.querySelector('input[name="sicht"][value="' + sicht + '"]').checked = true; zeigeAuswahl(); zeigeErgebnis(false); });
 
   liesAdresse();
   document.querySelector('input[name="sicht"][value="' + sicht + '"]').checked = true;
