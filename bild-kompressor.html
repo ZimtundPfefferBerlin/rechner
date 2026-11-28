@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bild-Kompressor: Bilder fürs Web verkleinern, ohne Upload</title>
-<meta name="description" content="Kostenloser Bild-Kompressor im Browser: Bilder als WebP, JPEG oder PNG verkleinern, auf Wunsch genau unter 100 KB oder 500 KB. Die Bilder bleiben auf deinem Gerät, nichts wird hochgeladen.">
+<meta name="description" content="Bilder lokal komprimieren: JPG-Vorlagen für Blogbanner, Artikelbilder und Produkte, Qualitätsuntergrenze, Vorschau und ZIP-Download. Ohne Upload.">
 <style>
   :root {
     --paper: #f3f6f1;
@@ -100,6 +100,17 @@
   footer { color: var(--muted); font-size: 13px; max-width: 72ch; display: grid; gap: 8px; }
   footer p { margin: 0; }
   footer a { color: var(--form); }
+  .check { display: flex; align-items: start; gap: 9px; font-size: 14px; }
+  .check input { margin-top: 4px; accent-color: var(--form); }
+  .erg img { object-fit: contain; }
+  .erg .actions { grid-column: 2 / -1; }
+  dialog { width: min(1100px, calc(100% - 24px)); max-height: 92vh; overflow: auto; border: 1px solid var(--form-soft); background: var(--sheet); color: var(--ink); border-radius: 12px; padding: 20px; }
+  dialog::backdrop { background: #000a; }
+  dialog .vergleich { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  dialog figure { margin: 12px 0; min-width: 0; }
+  dialog img { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+  dialog figcaption { font-size: 14px; margin-bottom: 8px; overflow-wrap: anywhere; }
+  @media (max-width: 600px) { dialog .vergleich { grid-template-columns: 1fr; } .erg { grid-template-columns: 52px minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -107,30 +118,42 @@
   <header>
     <a class="zurueck" href="index.html">← Alle Werkzeuge</a>
     <h1>Bild-Kompressor</h1>
-    <p class="terms">Bilder fürs Web verkleinern: als WebP, JPEG oder PNG, auf Wunsch genau unter eine Zielgröße wie 100 KB. <strong>Die Bilder bleiben auf deinem Gerät</strong>, es wird nichts hochgeladen.</p>
+    <p class="terms">Kleine Dateien, klare Bilder. Wähle eine Vorlage oder deine eigenen Einstellungen. <strong>Alles bleibt auf deinem Gerät</strong> – ohne Upload und ohne Änderung deiner Originale.</p>
   </header>
 
   <main class="grid">
     <section class="panel" aria-label="Bilder und Einstellungen">
       <div class="ablage" id="ablage">
         <p class="gross">Bilder hierher ziehen</p>
-        <label class="knopf" for="datei">Bilder wählen<input type="file" id="datei" accept="image/*" multiple></label>
+        <button class="knopf" type="button" id="waehlen">Bilder wählen</button><input type="file" id="datei" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp" multiple>
         <p>oder mit Strg+V aus der Zwischenablage einfügen</p>
       </div>
 
       <div class="field">
+        <label for="vorlage">Vorlage</label>
+        <select id="vorlage">
+          <option value="banner" selected>Blogbanner · JPG · max. 200 kB</option>
+          <option value="artikel">Bild im Artikel · JPG · max. 200 kB</option>
+          <option value="produkt">Produktfoto · JPG · max. 500 kB</option>
+          <option value="web">Allgemeines Webbild · max. 100 kB</option>
+          <option value="eigen">Eigene Einstellungen</option>
+        </select>
+        <p class="hint" id="vorlage-hint"></p>
+      </div>
+      <div class="field">
         <label for="modus">Modus</label>
         <select id="modus">
           <option value="q">Qualität von Hand</option>
-          <option value="100" selected>Ziel: unter 100 KB (Web)</option>
-          <option value="500">Ziel: unter 500 KB</option>
-          <option value="beide">2 Varianten: 100 KB und 500 KB</option>
+          <option value="100">Ziel: maximal 100 kB (Web)</option>
+          <option value="200" selected>Ziel: maximal 200 kB</option>
+          <option value="500">Ziel: maximal 500 kB</option>
+          <option value="beide">2 Varianten: 100 kB und 500 kB</option>
           <option value="eigen">Ziel: eigene Größe</option>
         </select>
       </div>
 
       <div class="field" id="feld-kb" hidden>
-        <label for="kb">Eigene Zielgröße in KB</label>
+        <label for="kb">Eigene Zielgröße in kB</label>
         <input type="number" id="kb" value="250" min="5" max="20000" step="5" inputmode="numeric">
       </div>
 
@@ -144,13 +167,17 @@
           <select id="kante">
             <option value="0">wie Original</option>
             <option value="4096">höchstens 4096 px</option>
+            <option value="2160">höchstens 2160 px</option>
             <option value="2048">höchstens 2048 px</option>
             <option value="1600">höchstens 1600 px</option>
+            <option value="1200">höchstens 1200 px</option>
             <option value="1024">höchstens 1024 px</option>
             <option value="640">höchstens 640 px</option>
           </select>
         </div>
       </div>
+
+      <label class="check"><input id="masse" type="checkbox">Pixelmaße nach dieser Begrenzung beibehalten – nicht weiter für die Zielgröße verkleinern</label>
 
       <div class="field">
         <label for="qualitaet" id="q-label">Qualität höchstens</label>
@@ -160,6 +187,7 @@
         </div>
         <p class="hint" id="q-hint"></p>
       </div>
+      <p class="hint">Automatik: Qualität mindestens 70, sofern du oben keinen niedrigeren Wert wählst. Kein Hochskalieren, Zuschneiden oder Verzerren. Transparenz wird bei JPG weiß. Animationen werden zu einem Standbild.</p>
 
       <div class="actions">
         <button type="button" class="knopf" id="los" disabled>Komprimieren</button>
@@ -180,22 +208,33 @@
   </main>
 
   <footer>
-    <p>Bei einer Zielgröße sucht der Kompressor die beste Qualität, die noch darunter passt. Reicht das nicht, verkleinert er lieber das Bild, als es matschig zu rechnen. Aufnahmedaten wie Ort und Kamera werden beim Speichern entfernt, deine Originale bleiben unverändert.</p>
+    <p>Die Automatik sucht eine passende Qualität bis zur gewählten Obergrenze. Reicht das nicht, darf sie die Pixelmaße reduzieren. Wird das Ziel innerhalb der Qualitäts- und Größengrenzen nicht erreicht, erscheint ein Hinweis. Prüfe Details und Schrift in der Vorschau. 1 kB = 1.000 Bytes. Aufnahmedaten wie Ort und Kamera werden beim Neuspeichern entfernt.</p>
     <p>Ein kostenloses Werkzeug von <a href="https://zimtundpfeffer.com/">Zimt&amp;Pfeffer</a>, dem Gewürzladen in Berlin-Mitte mit Online-Shop für Zimt, Pfeffer, Rohkakao und Gewürzmischungen. Die Bilder werden nur in deinem Browser verarbeitet.</p>
+    <p>Danach in Shopify hochladen und mit dem <a href="bildtag-generator.html">Bild-Tag-Generator</a> ein passendes HTML-Bild erstellen.</p>
     <p><a href="index.html">Alle Werkzeuge</a> · <a href="https://zimtundpfeffer.com/policies/legal-notice">Impressum</a> · <a href="https://zimtundpfeffer.com/policies/privacy-policy">Datenschutz</a></p>
   </footer>
 </div>
+<dialog id="vorschau" aria-label="Original und komprimiertes Bild vergleichen">
+  <form method="dialog"><button class="knopf" autofocus>Vorschau schließen</button></form>
+  <div class="vergleich"><figure><figcaption>Original</figcaption><img id="original-bild" alt="Originalbild zum Vergleich"></figure><figure><figcaption id="ergebnis-text"></figcaption><img id="ergebnis-bild" alt="Komprimiertes Bild zum Vergleich"></figure></div>
+</dialog>
 
 <script>
 'use strict';
 
-const KB = 1024;
+const KB = 1000;
+const VORLAGEN = {
+  banner: { modus: '200', format: 'image/jpeg', kante: '2160', q: '92', minKante: 1200, ratio: 3, text: 'Für unsere Blogbanner: JPG, längste Seite bis 2160 px, Ziel 200 kB. Motiv vorher im Verhältnis 3:1 anlegen; hier wird nichts abgeschnitten.' },
+  artikel: { modus: '200', format: 'image/jpeg', kante: '1200', q: '92', minKante: 960, text: 'Für Bilder im Artikel: JPG, längste Seite bis 1200 px, Ziel 200 kB. Passt zur Anzeige bis 600 px Breite; Seitenverhältnis bleibt erhalten.' },
+  produkt: { modus: '500', format: 'image/jpeg', kante: '2048', q: '92', minKante: 1200, ratio: 1, text: 'Für Produktfotos: JPG, längste Seite bis 2048 px, Ziel 500 kB. Quadratische Quelle empfohlen. Etikettschrift unbedingt in der Vorschau prüfen.' },
+  web: { modus: '100', format: 'auto', kante: '1600', q: '85', minKante: 640, text: 'Für allgemeine Webbilder: längste Seite bis 1600 px, Ziel 100 kB, Format automatisch.' }
+};
 const ENDUNG = { 'image/webp': '.webp', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/avif': '.avif' };
 const FORMATNAME = { 'image/webp': 'WebP', 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/avif': 'AVIF' };
 
 function fmtBytes(n) {
   if (n < KB) return n + ' B';
-  if (n < KB * KB) return (n / KB).toFixed(1).replace('.', ',') + ' KB';
+  if (n < KB * KB) return (n / KB).toFixed(1).replace('.', ',') + ' kB';
   return (n / (KB * KB)).toFixed(2).replace('.', ',') + ' MB';
 }
 
@@ -214,11 +253,12 @@ function eindeutig(basis, endung, benutzt) {
 /* Zielgroessen in Bytes je Modus. [] = Qualitaet von Hand, null = ungueltige Eingabe. */
 function ziele(modus, eigeneKb) {
   if (modus === '100') return [100 * KB];
+  if (modus === '200') return [200 * KB];
   if (modus === '500') return [500 * KB];
   if (modus === 'beide') return [100 * KB, 500 * KB];
   if (modus === 'eigen') {
-    const kb = parseFloat(String(eigeneKb).replace(',', '.'));
-    return Number.isFinite(kb) && kb > 0 ? [Math.max(5 * KB, Math.round(kb * KB))] : null;
+    const kb = Number(String(eigeneKb).trim().replace(',', '.'));
+    return Number.isFinite(kb) && kb >= 5 && kb <= 20000 ? [Math.round(kb * KB)] : null;
   }
   return [];
 }
@@ -244,7 +284,7 @@ async function sucheQualitaet(kodiere, ziel, qMax, qMin, bekanntUnten) {
 }
 
 /* Bringt ein Bild unter ziel Bytes. Erst Qualitaet bis zur Untergrenze qBoden senken, dann das Bild verkleinern,
-   und nur als Notloesung (laengste Seite schon bei minKante) noch tiefer mit der Qualitaet gehen.
+   Eine nicht erreichbare Zielgroesse wird gemeldet; die Qualitaetsuntergrenze bleibt bestehen.
    macheKodierer(w, h) liefert kodiere(q). */
 async function aufZiel(macheKodierer, w, h, ziel, o) {
   const boden = Math.min(o.qBoden, o.qMax);
@@ -263,18 +303,12 @@ async function aufZiel(macheKodierer, w, h, ziel, o) {
       }
     }
     const lang = Math.max(cw, ch);
-    if (lang <= o.minKante || ++schritte >= 12) {
-      if (!o.verlustfrei && o.qNot < boden) {
-        const r = await sucheQualitaet(kod, ziel, boden - 1, o.qNot, null);
-        if (r) return { blob: r.blob, q: r.q, w: cw, h: ch, erreicht: true };
-        return { blob: await kod(o.qNot), q: o.qNot, w: cw, h: ch, erreicht: false };
-      }
+    if (o.masse || lang <= o.minKante || ++schritte >= 12) {
       return { blob: kleinste, q: o.verlustfrei ? null : boden, w: cw, h: ch, erreicht: false };
     }
     const faktor = Math.min(0.9, Math.max(0.5, Math.sqrt(ziel / kleinste.size) * 0.95));
     const neuLang = Math.max(Math.min(o.minKante, lang), Math.round(lang * faktor));
-    cw = Math.max(1, Math.round(cw * neuLang / lang));
-    ch = Math.max(1, Math.round(ch * neuLang / lang));
+    [cw, ch] = neueGroesse(w, h, neuLang);
   }
 }
 
@@ -325,18 +359,19 @@ function baueZip(dateien, datum) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { fmtBytes, basisName, eindeutig, ziele, neueGroesse, sucheQualitaet, aufZiel, crc32, baueZip };
+  module.exports = { VORLAGEN, fmtBytes, basisName, eindeutig, ziele, neueGroesse, sucheQualitaet, aufZiel, crc32, baueZip };
 }
 
 if (typeof document !== 'undefined') (function () {
-  const KEY = 'zp.kompressor.v1';
+  const KEY = 'zp.kompressor.v2';
   const $ = id => document.getElementById(id);
   const el = { ablage: $('ablage'), datei: $('datei'), modus: $('modus'), feldKb: $('feld-kb'), kb: $('kb'), format: $('format'), kante: $('kante'),
     q: $('qualitaet'), qWert: $('q-wert'), qLabel: $('q-label'), qHint: $('q-hint'), los: $('los'), leeren: $('leeren'), formatHint: $('format-hint'),
-    status: $('status'), fortschritt: $('fortschritt'), liste: $('liste'), zip: $('zip') };
+    status: $('status'), fortschritt: $('fortschritt'), liste: $('liste'), zip: $('zip'), vorlage: $('vorlage'), vorlageHint: $('vorlage-hint'), masse: $('masse'), waehlen: $('waehlen') };
 
   let eintraege = [];        // { id, file, zeile, ergebnisse: [{ name, blob, url }] }
   let laeuft = false;
+  let bereit = false;
   let naechsteId = 1;
   const kann = { 'image/webp': false, 'image/avif': false, 'image/jpeg': true, 'image/png': true };
 
@@ -473,11 +508,11 @@ if (typeof document !== 'undefined') (function () {
         let mime = einst.format;
         if (mime === 'auto') mime = kann['image/webp'] ? 'image/webp' : (alpha ? 'image/png' : 'image/jpeg');
         for (const ziel of einst.ziele) {
-          const r = await aufZiel(fabrik(mime), zw, zh, ziel, { qMax: einst.q, qBoden: 50, qNot: 20, minKante: 640, verlustfrei: mime === 'image/png' });
+          const r = await aufZiel(fabrik(mime), zw, zh, ziel, { qMax: einst.q, qBoden: 70, minKante: einst.minKante, masse: einst.masse, verlustfrei: mime === 'image/png' });
           fertig.push(Object.assign(r, { mime, ziel, anhang: '_' + Math.round(ziel / KB) + 'kb', verkleinert: r.w !== zw || r.h !== zh }));
         }
       }
-      return fertig.map(r => Object.assign(r, { name: eindeutig(basis + r.anhang, ENDUNG[r.mime], benutzt), url: URL.createObjectURL(r.blob) }));
+      return fertig.map(r => Object.assign(r, { ratioWarn: einst.ratio && Math.abs(quelle.w / quelle.h - einst.ratio) > 0.03, ratio: einst.ratio, weiss: alpha && r.mime === 'image/jpeg', name: eindeutig(basis + r.anhang, ENDUNG[r.mime], benutzt), url: URL.createObjectURL(r.blob) }));
     } finally {
       fabriken.forEach(f => f.aufraeumen());
       quelle.zu();
@@ -515,21 +550,36 @@ if (typeof document !== 'undefined') (function () {
       const info = document.createElement('div'); info.className = 'info';
       const teile = [FORMATNAME[r.mime], r.w + ' × ' + r.h + ' px'];
       if (r.q !== null) teile.push('Qualität ' + r.q);
-      if (r.verkleinert) teile.push(r.q === null ? 'verkleinert für die Zielgröße' : 'verkleinert, damit es scharf bleibt');
+      if (r.verkleinert) teile.push('Pixelmaße für die Zielgröße reduziert');
       info.textContent = teile.join(' · ');
       mitte.append(zahl, info);
+      if (r.ratioWarn || r.weiss) {
+        const hinweis = document.createElement('div'); hinweis.className = 'info warn';
+        hinweis.textContent = [r.ratioWarn ? 'Quelle hat nicht das empfohlene Verhältnis ' + r.ratio + ':1. Der Ausschnitt wurde beibehalten.' : '', r.weiss ? 'Transparenter Hintergrund wurde weiß.' : ''].filter(Boolean).join(' ');
+        mitte.appendChild(hinweis);
+      }
       if (!r.erreicht) {
         const w = document.createElement('div'); w.className = 'info warn';
         w.textContent = 'Ziel von ' + fmtBytes(r.ziel) + ' nicht erreicht. Wähle ein anderes Format oder ein größeres Ziel.';
         mitte.appendChild(w);
       } else if (anteil < 0) {
         const w = document.createElement('div'); w.className = 'info warn';
-        w.textContent = 'Größer als das Original. Nimm hier lieber die Ausgangsdatei.';
+        w.textContent = 'Größer als das Original. Falls Format und Pixelmaße schon passen, behalte lieber die Ausgangsdatei.';
         mitte.appendChild(w);
       }
       const a = document.createElement('a'); a.className = 'knopf leise'; a.href = r.url; a.download = r.name; a.textContent = 'Laden';
       a.setAttribute('aria-label', r.name + ' laden');
-      box.append(bild, mitte, a);
+      const ansehen = document.createElement('button'); ansehen.type = 'button'; ansehen.className = 'knopf leise'; ansehen.textContent = 'Vergleichen';
+      ansehen.setAttribute('aria-label', r.name + ' mit Original vergleichen');
+      ansehen.addEventListener('click', () => {
+        const url = URL.createObjectURL(eintrag.file);
+        $('original-bild').src = url; $('ergebnis-bild').src = r.url;
+        $('ergebnis-text').textContent = r.name + ' · ' + fmtBytes(r.blob.size) + ' · ' + r.w + ' × ' + r.h + ' px';
+        $('vorschau').addEventListener('close', () => { URL.revokeObjectURL(url); $('original-bild').removeAttribute('src'); $('ergebnis-bild').removeAttribute('src'); }, { once: true });
+        $('vorschau').showModal();
+      });
+      const aktionen = document.createElement('div'); aktionen.className = 'actions'; aktionen.append(ansehen, a);
+      box.append(bild, mitte, aktionen);
       li.appendChild(box);
     }
   }
@@ -543,15 +593,19 @@ if (typeof document !== 'undefined') (function () {
 
   function aktualisiere() {
     const n = eintraege.length;
-    el.los.disabled = laeuft || !n;
+    el.los.disabled = laeuft || !bereit || !n;
     el.leeren.disabled = laeuft || !n;
     el.datei.disabled = laeuft;
+    el.waehlen.disabled = laeuft;
+    [el.vorlage, el.modus, el.format, el.kante, el.kb, el.q, el.masse].forEach(f => { f.disabled = laeuft || !bereit; });
     const fertige = eintraege.reduce((s, e) => s + (e.ergebnisse ? e.ergebnisse.length : 0), 0);
     el.zip.hidden = laeuft || fertige < 2;
     const manuell = el.modus.value === 'q';
     el.feldKb.hidden = el.modus.value !== 'eigen';
     el.qLabel.textContent = manuell ? 'Qualität' : 'Qualität höchstens';
     el.qWert.textContent = el.q.value;
+    el.q.disabled = laeuft || el.format.value === 'image/png';
+    el.vorlageHint.textContent = (VORLAGEN[el.vorlage.value] || {}).text || 'Deine Einstellungen gelten für alle Bilder in der Liste.';
     el.qHint.textContent = el.format.value === 'image/png' ? 'PNG speichert verlustfrei, die Qualität spielt hier keine Rolle. Eine Zielgröße wird nur über die Bildgröße erreicht.'
       : manuell ? '80 bis 85 ist für Fotos im Web ein guter Wert.' : 'Höher geht der Kompressor nicht, auch wenn noch Platz bis zum Ziel wäre.';
   }
@@ -562,7 +616,7 @@ if (typeof document !== 'undefined') (function () {
     if (laeuft) return;
     let neu = 0, kein = 0;
     for (const f of dateien) {
-      if (!f || !(f.type || '').startsWith('image/')) { kein++; continue; }
+      if (!f || !/^image\/(jpeg|png|webp|avif|gif|bmp)$/.test(f.type || '')) { kein++; continue; }
       if (eintraege.some(e => e.file.name === f.name && e.file.size === f.size && e.file.lastModified === f.lastModified)) continue;
       const eintrag = { id: naechsteId++, file: f, ergebnisse: [] };
       eintrag.zeile = zeileKopf(eintrag);
@@ -571,17 +625,18 @@ if (typeof document !== 'undefined') (function () {
       neu++;
     }
     if (eintraege.length) setzeStatus(eintraege.length + (eintraege.length === 1 ? ' Bild' : ' Bilder') + ' in der Liste.' + (kein ? ' ' + kein + (kein === 1 ? ' Datei war kein Bild.' : ' Dateien waren keine Bilder.') : ''));
-    else if (kein) setzeStatus('Das war kein Bild.');
+    else if (kein) setzeStatus('Bitte ein JPG-, PNG-, WebP-, AVIF-, GIF- oder BMP-Bild wählen. SVG und HEIC werden hier nicht verarbeitet.');
     aktualisiere();
     return neu;
   }
 
   function einstellungen() {
-    return { format: el.format.value, kante: parseInt(el.kante.value, 10) || 0, q: parseInt(el.q.value, 10) || 85, ziele: ziele(el.modus.value, el.kb.value) };
+    const vorlage = VORLAGEN[el.vorlage.value] || {};
+    return { format: el.format.value, kante: parseInt(el.kante.value, 10) || 0, q: parseInt(el.q.value, 10) || 85, ziele: ziele(el.modus.value, el.kb.value), minKante: vorlage.minKante || 640, ratio: vorlage.ratio, masse: el.masse.checked };
   }
 
   function speichere() {
-    try { localStorage.setItem(KEY, JSON.stringify({ modus: el.modus.value, kb: el.kb.value, format: el.format.value, kante: el.kante.value, q: el.q.value })); }
+    try { localStorage.setItem(KEY, JSON.stringify({ vorlage: el.vorlage.value, masse: el.masse.checked, modus: el.modus.value, kb: el.kb.value, format: el.format.value, kante: el.kante.value, q: el.q.value })); }
     catch (e) { /* ohne Speicher weiterarbeiten */ }
   }
 
@@ -591,15 +646,16 @@ if (typeof document !== 'undefined') (function () {
       if (!d) return;
       const setze = (feld, wert) => { if (wert !== undefined && Array.from(feld.options).some(o => o.value === String(wert))) feld.value = String(wert); };
       setze(el.modus, d.modus); setze(el.format, d.format); setze(el.kante, d.kante);
+      setze(el.vorlage, d.vorlage); el.masse.checked = d.masse === true;
       if (d.kb) el.kb.value = d.kb;
       const q = parseInt(d.q, 10); if (q >= 10 && q <= 100) el.q.value = q;
     } catch (e) { /* Vorgaben behalten */ }
   }
 
   async function starte() {
-    if (laeuft || !eintraege.length) return;
+    if (laeuft || !bereit || !eintraege.length) return;
     const einst = einstellungen();
-    if (einst.ziele === null) { setzeStatus('Bitte eine Zielgröße in KB eintragen, zum Beispiel 250.'); el.kb.focus(); return; }
+    if (einst.ziele === null) { setzeStatus('Bitte eine Zielgröße zwischen 5 und 20.000 kB eintragen.'); el.kb.focus(); return; }
     laeuft = true;
     aktualisiere();
     el.fortschritt.hidden = false; el.fortschritt.max = eintraege.length; el.fortschritt.value = 0;
@@ -671,14 +727,27 @@ if (typeof document !== 'undefined') (function () {
     const stempel = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
     fuegeHinzu(dateien.map((f, i) => new File([f], 'eingefuegt_' + stempel + (i ? '_' + i : '') + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: f.type, lastModified: Date.now() + i })));
   });
-  [el.modus, el.format, el.kante, el.kb].forEach(f => f.addEventListener('change', () => { aktualisiere(); speichere(); }));
+  function veraltet() {
+    if (eintraege.some(e => e.ergebnisse.length)) {
+      eintraege.forEach(e => { gibFrei(e); while (e.zeile.children.length > 1) e.zeile.lastChild.remove(); });
+      setzeStatus('Einstellungen geändert. Bitte erneut komprimieren.');
+    }
+  }
+  function vorlageAnwenden() {
+    const v = VORLAGEN[el.vorlage.value];
+    if (v) { el.modus.value = v.modus; el.format.value = v.format; el.kante.value = v.kante; el.q.value = v.q; el.masse.checked = false; }
+  }
+  el.waehlen.addEventListener('click', () => el.datei.click());
+  el.vorlage.addEventListener('change', () => { veraltet(); vorlageAnwenden(); aktualisiere(); speichere(); });
+  [el.modus, el.format, el.kante, el.kb, el.masse].forEach(f => f.addEventListener('change', () => { veraltet(); if (f !== el.masse) el.vorlage.value = 'eigen'; aktualisiere(); speichere(); }));
   el.q.addEventListener('input', () => { el.qWert.textContent = el.q.value; });
-  el.q.addEventListener('change', speichere);
+  el.q.addEventListener('change', () => { veraltet(); aktualisiere(); speichere(); });
   el.los.addEventListener('click', starte);
   el.leeren.addEventListener('click', leere);
   el.zip.addEventListener('click', ladeZip);
 
-  pruefeFormate().then(() => { lade(); aktualisiere(); });
+  aktualisiere();
+  pruefeFormate().then(() => { vorlageAnwenden(); lade(); bereit = true; aktualisiere(); });
 })();
 </script>
 </body>
