@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chargenrechner für Gewürzmischungen, Tee und Backmischungen</title>
+<meta name="description" content="Kostenloser Chargenrechner für kleine Manufakturen: Rezeptur in Teilen eingeben, Grammzahlen für jede Chargengröße bekommen, dazu Wareneinsatz je 100 g und je Gebinde und die Zutatenreihenfolge fürs Etikett.">
+<style>
+  :root {
+    --paper: #f3f6f1;
+    --sheet: #ffffff;
+    --ink: #14231c;
+    --muted: #586b61;
+    --form: #2a7a54;
+    --form-soft: #d5e6dc;
+    --stamp: #2c3fb0;
+    --good: #1f7a4a;
+    --warn: #9a5800;
+    --font-ui: "Archivo", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --font-num: "DM Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0f1613; --sheet: #18221d; --ink: #e7efe9; --muted: #97aaa0;
+      --form: #6ecb99; --form-soft: #2a3b33; --stamp: #98a7ff; --good: #7ad7a4; --warn: #f0b35a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0f1613; --sheet: #18221d; --ink: #e7efe9; --muted: #97aaa0;
+    --form: #6ecb99; --form-soft: #2a3b33; --stamp: #98a7ff; --good: #7ad7a4; --warn: #f0b35a;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.45; padding: 28px 16px 40px; }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 22px; }
+  header { display: grid; gap: 6px; }
+  h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; text-wrap: balance; }
+  .terms { margin: 0; max-width: 64ch; color: var(--muted); font-size: 15px; }
+  .terms strong { color: var(--ink); font-weight: 600; }
+  .zurueck { font-size: 14px; color: var(--form); text-decoration: none; font-weight: 600; }
+  .zurueck:hover { text-decoration: underline; }
+
+  .grid { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--sheet); border: 1px solid var(--form-soft); border-top: 4px solid var(--form); padding: 20px 20px 22px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  .panel h2, .field > label, .legend, .kopf span { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--form); }
+  .field { display: grid; gap: 4px; min-width: 0; }
+  .row { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 460px) { .row, .row.drei { grid-template-columns: minmax(0, 1fr); } }
+  input[type="text"], select {
+    width: 100%; min-width: 0; border: 0; border-bottom: 2px solid var(--form); border-radius: 0; background: transparent; color: var(--ink);
+    font-family: var(--font-ui); font-size: 16px; padding: 6px 0 5px; outline: none;
+  }
+  input.zahl { font-family: var(--font-num); text-align: right; }
+  select option { background: var(--sheet); color: var(--ink); }
+  input:focus-visible, select:focus-visible { border-bottom-color: var(--ink); }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+  .hint.error { color: var(--warn); font-weight: 600; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+  .seg { display: flex; flex-wrap: wrap; border: 1px solid var(--form); width: max-content; max-width: 100%; }
+  .seg label { position: relative; font-size: 14px; font-weight: 600; padding: 7px 14px; cursor: pointer; color: var(--form); border-right: 1px solid var(--form); }
+  .seg label:last-child { border-right: 0; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--form); color: var(--sheet); }
+  .seg label:focus-within, .knopf:focus-visible, .mini:focus-visible, a:focus-visible, summary:focus-visible, .check:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .kopf, .zutat { display: grid; grid-template-columns: minmax(0, 1fr) 76px 92px 32px; gap: 10px; align-items: end; }
+  .kopf span:nth-child(2), .kopf span:nth-child(3) { text-align: right; }
+  #zutaten { display: grid; gap: 8px; }
+  .mini { font: inherit; font-size: 14px; line-height: 1; color: var(--muted); background: transparent; border: 1px solid var(--form-soft); border-radius: 3px; padding: 7px 0; cursor: pointer; }
+  .mini:hover { color: var(--warn); border-color: var(--warn); }
+  .knopf { display: inline-block; width: max-content; max-width: 100%; font: inherit; font-weight: 700; font-size: 14px; color: var(--sheet); background: var(--form); border: 1px solid var(--form); border-radius: 3px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
+  .knopf:hover { filter: brightness(1.08); }
+  .knopf.leise { background: transparent; color: var(--form); }
+  .knopf:disabled { opacity: 0.45; cursor: default; filter: none; }
+  .reihe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { font: inherit; font-size: 13px; color: var(--form); background: transparent; border: 1px solid var(--form); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .chip:hover { background: color-mix(in srgb, var(--form) 12%, transparent); }
+  details { border-top: 1px solid var(--form-soft); padding-top: 12px; }
+  summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--form); }
+  details > .inhalt { display: grid; gap: 12px; margin-top: 12px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; width: max-content; max-width: 100%; }
+  .check input { width: 17px; height: 17px; margin: 0; accent-color: var(--form); }
+
+  .zettel-kopf { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+  .zettel-kopf .mname { font-size: 22px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+  .zettel-kopf .cg { font-family: var(--font-num); font-size: 20px; white-space: nowrap; }
+  .tabelle-rahmen { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--form-soft); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; padding-left: 0; overflow-wrap: anywhere; }
+  thead th { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--form); border-bottom: 2px solid var(--form); }
+  tbody td, tfoot td { font-family: var(--font-num); }
+  tbody td:first-child, tfoot td:first-child { font-family: var(--font-ui); }
+  tbody td.menge { font-size: 17px; font-weight: 500; }
+  tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+  .nur-druck { display: none; }
+  .zeilen { display: grid; margin: 0; }
+  .zeilen div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--form-soft); }
+  .zeilen dt { margin: 0; }
+  .zeilen dd { margin: 0; font-family: var(--font-num); white-space: nowrap; }
+  .zeilen div.summe { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 700; }
+  .etikett { margin: 0; background: var(--paper); border: 1px solid var(--form-soft); padding: 10px 12px; font-size: 15px; overflow-wrap: anywhere; }
+  .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+  .text { display: grid; gap: 10px; max-width: 70ch; }
+  .text h2 { margin: 6px 0 0; font-size: 20px; font-weight: 800; }
+  .text p { margin: 0; }
+  footer { color: var(--muted); font-size: 13px; max-width: 72ch; display: grid; gap: 8px; }
+  footer p { margin: 0; }
+  footer a, .text a { color: var(--form); }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; font-size: 13pt; }
+    body.druck .wrap > :not(main), body.druck main > :not(#ergebnis), body.druck .nicht-drucken { display: none !important; }
+    body.druck #ergebnis { border: 0; padding: 0; }
+    body.druck .grid { grid-template-columns: minmax(0, 1fr); }
+    body.druck #kosten-block, body.druck .k-spalte { display: none !important; }
+    body.druck .nur-druck { display: table-cell; }
+    body.druck p.nur-druck { display: block; }
+    body.druck th, body.druck td { border-color: #999; padding: 10px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="zurueck" href="index.html">← Alle Werkzeuge</a>
+    <h1>Chargenrechner</h1>
+    <p class="terms">Für alle, die selbst mischen: Gewürze, Tee, Müsli oder Backmischungen. Du gibst deine Rezeptur in <strong>Teilen</strong> ein und bekommst die <strong>Grammzahlen für jede Chargengröße</strong>, dazu den Wareneinsatz und die Zutatenreihenfolge fürs Etikett.</p>
+  </header>
+
+  <main class="grid">
+    <form class="panel" id="eingaben" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="mname">Name der Mischung</label>
+        <input type="text" id="mname" placeholder="z. B. Hausmischung">
+      </div>
+
+      <div class="block">
+        <h2>Rezeptur</h2>
+        <div class="kopf" aria-hidden="true"><span>Zutat</span><span>Teile</span><span>€ je kg</span><span></span></div>
+        <div id="zutaten"></div>
+        <div class="reihe">
+          <button type="button" class="knopf leise" id="plus">+ Zutat</button>
+          <button type="button" class="knopf leise" id="leeren">Rezeptur leeren</button>
+        </div>
+        <p class="hint">Teile sind Verhältnisse. Du kannst 4, 2 und 1 schreiben, Prozente oder die Gramm deines Grundrezepts. Der Preis ist freiwillig.</p>
+      </div>
+
+      <fieldset>
+        <span class="legend" id="modus-legende">Chargengröße</span>
+        <div class="seg" role="radiogroup" aria-labelledby="modus-legende">
+          <label><input type="radio" name="modus" value="gewicht" checked>Nach Gewicht</label>
+          <label><input type="radio" name="modus" value="gebinde">Nach Gebinden</label>
+          <label><input type="radio" name="modus" value="vorrat">Nach Vorrat</label>
+        </div>
+        <div id="m-gewicht" class="block">
+          <div class="field">
+            <label for="cg">Gewicht der Charge in Gramm</label>
+            <input type="text" class="zahl" id="cg" inputmode="decimal" value="1000">
+          </div>
+          <div class="reihe" aria-label="Schnellwahl">
+            <button type="button" class="chip" data-g="250">250 g</button>
+            <button type="button" class="chip" data-g="500">500 g</button>
+            <button type="button" class="chip" data-g="1000">1 kg</button>
+            <button type="button" class="chip" data-g="2500">2,5 kg</button>
+            <button type="button" class="chip" data-g="5000">5 kg</button>
+          </div>
+        </div>
+        <div id="m-gebinde" class="block" hidden>
+          <div class="row drei">
+            <div class="field"><label for="anzahl">Anzahl Gebinde</label><input type="text" class="zahl" id="anzahl" inputmode="numeric" value="20"></div>
+            <div class="field"><label for="fuell">Füllmenge in g</label><input type="text" class="zahl" id="fuell" inputmode="decimal" value="50"></div>
+            <div class="field"><label for="zugabe">Zugabe in %</label><input type="text" class="zahl" id="zugabe" inputmode="decimal" value="0"></div>
+          </div>
+          <p class="hint">Die Zugabe gleicht aus, was in Schüssel, Mühle und Trichter hängen bleibt.</p>
+        </div>
+        <div id="m-vorrat" class="block" hidden>
+          <div class="row">
+            <div class="field"><label for="vz">Diese Zutat ist knapp</label><select id="vz"></select></div>
+            <div class="field"><label for="vg">Davon vorhanden in g</label><input type="text" class="zahl" id="vg" inputmode="decimal" value="300"></div>
+          </div>
+          <p class="hint">Der Rechner zeigt die größte Charge, für die dieser Vorrat reicht.</p>
+        </div>
+        <p class="hint error" id="eingabe-fehler" hidden></p>
+      </fieldset>
+
+      <details id="kalk">
+        <summary>Kalkulation je Gebinde</summary>
+        <div class="inhalt">
+          <div class="row">
+            <div class="field" id="feld-kfuell"><label for="kfuell">Füllmenge in g</label><input type="text" class="zahl" id="kfuell" inputmode="decimal" placeholder="z. B. 50"></div>
+            <div class="field"><label for="verpackung">Verpackung je Stück in €</label><input type="text" class="zahl" id="verpackung" inputmode="decimal" placeholder="Glas, Etikett"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="vk">Verkaufspreis brutto in €</label><input type="text" class="zahl" id="vk" inputmode="decimal" placeholder="freiwillig"></div>
+            <div class="field"><label for="mwst">Mehrwertsteuer</label><select id="mwst"><option value="7">7 %</option><option value="19">19 %</option><option value="0">keine</option></select></div>
+          </div>
+          <p class="hint">Dafür braucht jede Zutat einen Preis je Kilo.</p>
+        </div>
+      </details>
+    </form>
+
+    <section class="panel" id="ergebnis" aria-live="polite">
+      <h2>Mischzettel</h2>
+      <p class="hint" id="leer-hinweis">Trag links mindestens eine Zutat mit Teilen ein, dann steht hier der Mischzettel.</p>
+      <div id="zettel" class="block" hidden>
+        <div class="zettel-kopf"><span class="mname" id="z-name"></span><span class="cg" id="z-cg"></span></div>
+        <p class="hint" id="z-info"></p>
+        <div class="tabelle-rahmen">
+          <table>
+            <thead><tr><th scope="col">Zutat</th><th scope="col">Anteil</th><th scope="col">Menge</th><th scope="col" class="k-spalte">Kosten</th><th scope="col" class="nur-druck">Abgewogen</th></tr></thead>
+            <tbody id="z-zeilen"></tbody>
+            <tfoot><tr><td>Summe</td><td>100 %</td><td id="z-summe"></td><td id="z-kosten" class="k-spalte"></td><td class="nur-druck"></td></tr></tfoot>
+          </table>
+        </div>
+        <p class="nur-druck hint" id="z-druckzeile"></p>
+
+        <div class="block" id="kosten-block" hidden>
+          <h2>Wareneinsatz</h2>
+          <dl class="zeilen" id="kosten-zeilen"></dl>
+          <p class="hint" id="kosten-hinweis"></p>
+        </div>
+
+        <div class="block nicht-drucken">
+          <h2>Zutatenreihenfolge fürs Etikett</h2>
+          <p class="etikett" id="etikett"></p>
+          <div class="reihe">
+            <button type="button" class="knopf leise" id="kopieren">Kopieren</button>
+            <label class="check"><input type="checkbox" id="mit-prozent">mit Prozentangabe</label>
+            <span class="hint" id="kopiert" role="status"></span>
+          </div>
+          <p class="hint">Absteigend nach Gewichtsanteil sortiert. Allergene, Mengenangaben und die übrigen Pflichtangaben prüfst du bitte selbst.</p>
+        </div>
+
+        <div class="reihe nicht-drucken">
+          <button type="button" class="knopf" id="drucken">Mischzettel drucken</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel" aria-labelledby="rez-titel">
+    <h2 id="rez-titel">Gespeicherte Rezepturen</h2>
+    <div class="row">
+      <div class="field"><label for="rezepte">Rezeptur</label><select id="rezepte"></select></div>
+      <div class="reihe" style="align-self: end;">
+        <button type="button" class="knopf leise" id="r-laden">Laden</button>
+        <button type="button" class="knopf leise" id="r-loeschen">Löschen</button>
+      </div>
+    </div>
+    <div class="reihe">
+      <button type="button" class="knopf" id="r-speichern">Aktuelle Rezeptur speichern</button>
+      <button type="button" class="knopf leise" id="r-export">Alle sichern</button>
+      <button type="button" class="knopf leise" id="r-import">Sicherung laden</button>
+      <input type="file" id="r-datei" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint" id="r-meldung" role="status">Rezepturen bleiben in diesem Browser auf deinem Gerät. Es wird nichts übertragen.</p>
+  </section>
+
+  <section class="text">
+    <h2>So rechnet der Chargenrechner</h2>
+    <p>Aus den Teilen wird der Anteil jeder Zutat an der Mischung. Dieser Anteil mal Chargengröße ergibt die Menge. Gerundet wird auf ganze Gramm, bei kleinen Mengen unter 10 g auf Zehntelgramm, und zwar so, dass die Summe genau die Chargengröße trifft.</p>
+    <p>Der Wareneinsatz ist die Summe aus Menge mal Kilopreis. Mit Füllmenge und Verpackung wird daraus der Einsatz je Gebinde, mit dem Verkaufspreis der Rohertrag. Arbeitszeit, Miete und andere Kosten sind darin nicht enthalten.</p>
+  </section>
+
+  <footer>
+    <p>Ein kostenloses Werkzeug von <a href="https://zimtundpfeffer.com/">Zimt&amp;Pfeffer</a>, dem Gewürzladen in Berlin-Mitte mit Online-Shop für Zimt, Pfeffer, Rohkakao und Gewürzmischungen. Wir mischen selbst in kleinen Chargen. Deine Rezepturen bleiben in deinem Browser.</p>
+    <p><a href="index.html">Alle Werkzeuge</a> · <a href="gewuerz-umrechner.html">Gewürz-Umrechner</a> · <a href="https://zimtundpfeffer.com/policies/legal-notice">Impressum</a> · <a href="https://zimtundpfeffer.com/policies/privacy-policy">Datenschutz</a></p>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+/* "2,5", "1.250", "1/2" -> Zahl; leer oder ungueltig -> NaN */
+function leseZahl(text) {
+  let t = String(text == null ? '' : text).trim().replace(/\s|€|%|g$/gi, '');
+  if (!t) return NaN;
+  const bruch = t.match(/^(\d+)\/(\d+)$/);
+  if (bruch) return +bruch[2] ? bruch[1] / bruch[2] : NaN;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d*[.,]?\d+$|^\d+[.,]$/.test(t)) return NaN;
+  return parseFloat(t.replace(',', '.'));
+}
+
+function fmtZahl(x, min, max) { return x.toLocaleString('de-DE', { minimumFractionDigits: min, maximumFractionDigits: max === undefined ? min : max }); }
+function fmtGramm(g, aufl) { return fmtZahl(g, aufl < 1 ? 1 : 0) + ' g'; }
+function fmtEuro(x) { return fmtZahl(x, 2) + ' €'; }
+
+/* Verteilt eine Gesamtmenge so auf gerundete Einzelmengen, dass die Summe genau stimmt (Verfahren der groessten Reste). */
+function verteile(roh, gesamt, aufl) {
+  const ziel = Math.round(gesamt / aufl);
+  const einheiten = roh.map(x => x / aufl);
+  const unten = einheiten.map(Math.floor);
+  let rest = ziel - unten.reduce((s, x) => s + x, 0);
+  const nachRest = einheiten.map((x, i) => [x - unten[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; k < nachRest.length && rest > 0; k++, rest--) unten[nachRest[k][1]]++;
+  return unten.map(x => Math.round(x * aufl * 10) / 10);
+}
+
+/* Bestimmt die Chargengroesse in Gramm. e: { modus, gewicht, anzahl, fuell, zugabe, vorratAnteil, vorratGramm } */
+function chargenGroesse(e) {
+  if (e.modus === 'gebinde') {
+    if (!(e.anzahl > 0) || !Number.isInteger(e.anzahl)) return { fehler: 'Bitte die Anzahl der Gebinde als ganze Zahl eintragen.' };
+    if (!(e.fuell > 0)) return { fehler: 'Bitte die Füllmenge in Gramm eintragen.' };
+    const zugabe = e.zugabe > 0 ? e.zugabe : 0;
+    if (zugabe > 50) return { fehler: 'Eine Zugabe über 50 % ist sicher ein Tippfehler.' };
+    return { gramm: e.anzahl * e.fuell * (1 + zugabe / 100), info: e.anzahl + ' × ' + fmtZahl(e.fuell, 0, 1) + ' g' + (zugabe ? ' + ' + fmtZahl(zugabe, 0, 1) + ' % Zugabe' : '') };
+  }
+  if (e.modus === 'vorrat') {
+    if (!(e.vorratAnteil > 0)) return { fehler: 'Bitte die knappe Zutat wählen.' };
+    if (!(e.vorratGramm > 0)) return { fehler: 'Bitte eintragen, wie viel Gramm davon vorhanden sind.' };
+    return { gramm: e.vorratGramm / e.vorratAnteil, info: 'größte Charge für ' + fmtZahl(e.vorratGramm, 0, 1) + ' g Vorrat' };
+  }
+  if (!(e.gewicht > 0)) return { fehler: 'Bitte das Gewicht der Charge in Gramm eintragen, zum Beispiel 1000.' };
+  return { gramm: e.gewicht, info: '' };
+}
+
+/* zutaten: [{ name, teile, preis }] als eingegebene Texte. Gibt Zeilen mit Anteil, Menge und Kosten zurueck. */
+function berechne(zutaten, charge) {
+  const gueltig = zutaten.map((z, i) => ({ nr: i, name: String(z.name || '').trim() || 'Zutat ' + (i + 1), teile: leseZahl(z.teile), preis: leseZahl(z.preis) })).filter(z => z.teile > 0);
+  if (!gueltig.length || !(charge > 0)) return null;
+  const summe = gueltig.reduce((s, z) => s + z.teile, 0);
+  const roh = gueltig.map(z => charge * z.teile / summe);
+  const aufl = Math.min.apply(null, roh) < 10 ? 0.1 : 1;
+  const gesamt = Math.round(charge / aufl) * aufl;
+  const gramm = verteile(roh, gesamt, aufl);
+  const zeilen = gueltig.map((z, k) => ({ nr: z.nr, name: z.name, anteil: z.teile / summe * 100, gramm: gramm[k], kosten: z.preis > 0 ? gramm[k] / 1000 * z.preis : null }));
+  const ohnePreis = zeilen.filter(z => z.kosten === null).length;
+  return { zeilen, aufl, gesamt: Math.round(gesamt * 10) / 10, kosten: zeilen.reduce((s, z) => s + (z.kosten || 0), 0), ohnePreis, mitPreis: zeilen.length - ohnePreis };
+}
+
+/* Anteil einer Zutat (0..1) an der Rezeptur, fuer den Modus "Nach Vorrat". */
+function anteilVon(zutaten, nr) {
+  const t = zutaten.map(z => leseZahl(z.teile)).map(x => (x > 0 ? x : 0));
+  const summe = t.reduce((s, x) => s + x, 0);
+  return summe > 0 && t[nr] > 0 ? t[nr] / summe : 0;
+}
+
+/* Zutaten absteigend nach Gewicht; bei Gleichstand in der eingegebenen Reihenfolge. */
+function etikett(zeilen, mitProzent) {
+  const sortiert = zeilen.slice().sort((a, b) => b.gramm - a.gramm || a.nr - b.nr);
+  return 'Zutaten: ' + sortiert.map(z => z.name + (mitProzent ? ' (' + fmtZahl(z.anteil, 0, 1) + ' %)' : '')).join(', ') + '.';
+}
+
+/* Wareneinsatz und Rohertrag je Gebinde. */
+function kalkuliere(e) {
+  const jeGramm = e.kosten / e.charge;
+  const out = { je100: jeGramm * 100, jeKg: jeGramm * 1000 };
+  if (e.fuell > 0) {
+    out.ware = jeGramm * e.fuell;
+    out.verpackung = e.verpackung > 0 ? e.verpackung : 0;
+    out.einsatz = out.ware + out.verpackung;
+    if (e.vk > 0) {
+      out.netto = e.vk / (1 + (e.mwst || 0) / 100);
+      out.rohertrag = out.netto - out.einsatz;
+      out.spanne = out.rohertrag / out.netto * 100;
+    }
+  }
+  return out;
+}
+
+function pruefeRezepte(roh) {
+  const liste = roh && Array.isArray(roh.rezepte) ? roh.rezepte : Array.isArray(roh) ? roh : [];
+  const out = [];
+  for (const r of liste) {
+    if (!r || typeof r.name !== 'string' || !r.name.trim() || !Array.isArray(r.zutaten)) continue;
+    const zutaten = r.zutaten.filter(z => z && typeof z === 'object').slice(0, 60).map(z => ({ name: String(z.name || '').slice(0, 80), teile: String(z.teile || '').slice(0, 16), preis: String(z.preis || '').slice(0, 16) }));
+    if (zutaten.length) out.push({ name: r.name.trim().slice(0, 80), zutaten });
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { leseZahl, fmtGramm, fmtEuro, verteile, chargenGroesse, berechne, anteilVon, etikett, kalkuliere, pruefeRezepte };
+}
+
+if (typeof document !== 'undefined') (function () {
+  const KEY = 'zp.charge.v1', KEY_REZ = 'zp.charge.rezepte.v1';
+  const $ = id => document.getElementById(id);
+  const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
+  const BEISPIEL = [{ name: 'Zimt', teile: '4', preis: '' }, { name: 'Ingwer', teile: '2', preis: '' }, { name: 'Nelken', teile: '1', preis: '' }];
+  let zutaten = BEISPIEL.map(z => Object.assign({}, z));
+  let rezepte = [];
+  let letzte = null;
+
+  const modus = () => document.querySelector('input[name="modus"]:checked').value;
+
+  function speichere() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ name: $('mname').value, zutaten, modus: modus(), cg: $('cg').value, anzahl: $('anzahl').value, fuell: $('fuell').value, zugabe: $('zugabe').value,
+        vg: $('vg').value, vz: $('vz').value, kfuell: $('kfuell').value, verpackung: $('verpackung').value, vk: $('vk').value, mwst: $('mwst').value, prozent: $('mit-prozent').checked, kalk: $('kalk').open }));
+    } catch (e) { /* ohne Speicher weiterarbeiten */ }
+  }
+  function lade() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        const z = pruefeRezepte([{ name: 'x', zutaten: d.zutaten || [] }]);
+        if (z.length) zutaten = z[0].zutaten;
+        if (typeof d.name === 'string') $('mname').value = d.name;
+        ['cg', 'anzahl', 'fuell', 'zugabe', 'vg', 'kfuell', 'verpackung', 'vk'].forEach(k => { if (typeof d[k] === 'string') $(k).value = d[k]; });
+        if (['7', '19', '0'].includes(d.mwst)) $('mwst').value = d.mwst;
+        const r = document.querySelector('input[name="modus"][value="' + (['gewicht', 'gebinde', 'vorrat'].includes(d.modus) ? d.modus : 'gewicht') + '"]'); if (r) r.checked = true;
+        $('mit-prozent').checked = !!d.prozent; $('kalk').open = !!d.kalk;
+        letzte = d;
+      }
+    } catch (e) { /* Vorgaben behalten */ }
+    try { rezepte = pruefeRezepte(JSON.parse(localStorage.getItem(KEY_REZ) || '[]')); } catch (e) { rezepte = []; }
+  }
+  function speichereRezepte() { try { localStorage.setItem(KEY_REZ, JSON.stringify(rezepte)); return true; } catch (e) { return false; } }
+
+  function zeigeZutaten(fokus) {
+    const ziel = $('zutaten');
+    ziel.textContent = '';
+    zutaten.forEach((z, i) => {
+      const zeile = neu('div', 'zutat');
+      const feld = (schluessel, klasse, label, modusEingabe, platz) => {
+        const inp = neu('input', klasse); inp.type = 'text'; inp.value = z[schluessel]; inp.setAttribute('aria-label', label + ' ' + (i + 1)); if (modusEingabe) inp.inputMode = modusEingabe; if (platz) inp.placeholder = platz;
+        inp.addEventListener('input', () => { z[schluessel] = inp.value; if (schluessel !== 'preis') fuelleVorrat(); rechne(); });
+        return inp;
+      };
+      const name = feld('name', '', 'Zutat', '', 'Zutat');
+      const weg = neu('button', 'mini', '✕'); weg.type = 'button'; weg.setAttribute('aria-label', 'Zutat ' + (i + 1) + ' entfernen'); weg.title = 'Zutat entfernen';
+      weg.addEventListener('click', () => { zutaten.splice(i, 1); if (!zutaten.length) zutaten.push({ name: '', teile: '', preis: '' }); zeigeZutaten(); fuelleVorrat(); rechne(); });
+      zeile.append(name, feld('teile', 'zahl', 'Teile von Zutat', 'decimal', '1'), feld('preis', 'zahl', 'Preis je Kilo von Zutat', 'decimal', '–'), weg);
+      ziel.appendChild(zeile);
+      if (fokus === i) name.focus();
+    });
+  }
+
+  function fuelleVorrat() {
+    const sel = $('vz'); const vorher = sel.value;
+    sel.textContent = '';
+    zutaten.forEach((z, i) => { if (!(leseZahl(z.teile) > 0)) return; const o = neu('option', '', z.name.trim() || 'Zutat ' + (i + 1)); o.value = String(i); sel.appendChild(o); });
+    if (Array.from(sel.options).some(o => o.value === vorher)) sel.value = vorher;
+  }
+
+  function zeigeModus() {
+    const m = modus();
+    $('m-gewicht').hidden = m !== 'gewicht'; $('m-gebinde').hidden = m !== 'gebinde'; $('m-vorrat').hidden = m !== 'vorrat';
+    $('feld-kfuell').hidden = m === 'gebinde';
+  }
+
+  function rechne() {
+    $('kopiert').textContent = '';
+    const m = modus();
+    const groesse = chargenGroesse({ modus: m, gewicht: leseZahl($('cg').value), anzahl: leseZahl($('anzahl').value), fuell: leseZahl($('fuell').value), zugabe: leseZahl($('zugabe').value),
+      vorratAnteil: anteilVon(zutaten, parseInt($('vz').value, 10)), vorratGramm: leseZahl($('vg').value) });
+    const hatZutat = zutaten.some(z => leseZahl(z.teile) > 0);
+    const fehler = $('eingabe-fehler');
+    fehler.hidden = !(hatZutat && groesse.fehler); fehler.textContent = groesse.fehler || '';
+    const r = groesse.fehler ? null : berechne(zutaten, groesse.gramm);
+    $('zettel').hidden = !r;
+    $('leer-hinweis').hidden = !!r;
+    $('leer-hinweis').textContent = hatZutat ? 'Es fehlt noch eine gültige Chargengröße.' : 'Trag links mindestens eine Zutat mit Teilen ein, dann steht hier der Mischzettel.';
+    speichere();
+    if (!r) return;
+
+    $('z-name').textContent = $('mname').value.trim() || 'Mischung';
+    $('z-cg').textContent = fmtGramm(r.gesamt, r.aufl);
+    $('z-info').textContent = groesse.info; $('z-info').hidden = !groesse.info;
+    const tb = $('z-zeilen'); tb.textContent = '';
+    const mitKosten = r.mitPreis > 0;
+    document.querySelectorAll('.k-spalte').forEach(e => { e.hidden = !mitKosten; });
+    r.zeilen.forEach(z => {
+      const tr = neu('tr');
+      tr.append(neu('td', '', z.name), neu('td', '', fmtZahl(z.anteil, 1) + ' %'), neu('td', 'menge', fmtGramm(z.gramm, r.aufl)));
+      const k = neu('td', 'k-spalte', z.kosten === null ? '–' : fmtEuro(z.kosten)); k.hidden = !mitKosten; tr.appendChild(k);
+      tr.appendChild(neu('td', 'nur-druck', '☐'));
+      tb.appendChild(tr);
+    });
+    $('z-summe').textContent = fmtGramm(r.gesamt, r.aufl);
+    $('z-kosten').textContent = mitKosten ? fmtEuro(r.kosten) : '';
+    $('z-druckzeile').textContent = 'Gemischt am: ____________   von: ____________   Charge: ____________';
+
+    // Wareneinsatz
+    const block = $('kosten-block'); block.hidden = !mitKosten;
+    const dl = $('kosten-zeilen'); dl.textContent = '';
+    const zeile = (dt, dd, klasse) => { const d = neu('div', klasse || ''); d.append(neu('dt', '', dt), neu('dd', '', dd)); dl.appendChild(d); };
+    if (mitKosten) {
+      const fuell = m === 'gebinde' ? leseZahl($('fuell').value) : leseZahl($('kfuell').value);
+      const k = kalkuliere({ kosten: r.kosten, charge: r.gesamt, fuell, verpackung: leseZahl($('verpackung').value), vk: leseZahl($('vk').value), mwst: parseFloat($('mwst').value) });
+      zeile('Zutaten für die Charge', fmtEuro(r.kosten));
+      zeile('Je 100 g', fmtEuro(k.je100));
+      zeile('Je Kilo', fmtEuro(k.jeKg));
+      if (k.ware !== undefined) {
+        zeile('Zutaten je Gebinde (' + fmtZahl(fuell, 0, 1) + ' g)', fmtEuro(k.ware));
+        if (k.verpackung) zeile('Verpackung je Gebinde', fmtEuro(k.verpackung));
+        zeile('Wareneinsatz je Gebinde', fmtEuro(k.einsatz), 'summe');
+        if (k.netto !== undefined) {
+          zeile('Verkaufspreis netto', fmtEuro(k.netto));
+          zeile('Rohertrag je Gebinde', fmtEuro(k.rohertrag));
+          zeile('Rohertrag vom Nettopreis', fmtZahl(k.spanne, 0, 1) + ' %');
+        }
+      }
+      const h = $('kosten-hinweis');
+      h.className = 'hint' + (r.ohnePreis ? ' error' : '');
+      h.textContent = r.ohnePreis ? (r.ohnePreis === 1 ? 'Bei einer Zutat fehlt der Preis.' : 'Bei ' + r.ohnePreis + ' Zutaten fehlt der Preis.') + ' Der Wareneinsatz ist deshalb zu niedrig.'
+        : (k.ware === undefined ? 'Für den Einsatz je Gebinde unter „Kalkulation je Gebinde“ die Füllmenge eintragen.' : '');
+    }
+    $('etikett').textContent = etikett(r.zeilen, $('mit-prozent').checked);
+  }
+
+  function zeigeRezepte(wahl) {
+    const sel = $('rezepte'); sel.textContent = '';
+    if (!rezepte.length) { const o = neu('option', '', 'Noch keine gespeichert'); o.value = ''; sel.appendChild(o); }
+    rezepte.forEach((r, i) => { const o = neu('option', '', r.name + ' (' + r.zutaten.length + ' Zutaten)'); o.value = String(i); sel.appendChild(o); });
+    if (wahl !== undefined && rezepte[wahl]) sel.value = String(wahl);
+    $('r-laden').disabled = $('r-loeschen').disabled = $('r-export').disabled = !rezepte.length;
+  }
+  const melde = (text, fehler) => { const m = $('r-meldung'); m.textContent = text; m.className = 'hint' + (fehler ? ' error' : ''); };
+
+  // ---------- Start ----------
+  lade();
+  zeigeZutaten(); fuelleVorrat();
+  if (letzte && typeof letzte.vz === 'string' && Array.from($('vz').options).some(o => o.value === letzte.vz)) $('vz').value = letzte.vz;
+  zeigeModus(); zeigeRezepte(); rechne();
+
+  $('plus').addEventListener('click', () => { zutaten.push({ name: '', teile: '', preis: '' }); zeigeZutaten(zutaten.length - 1); });
+  $('leeren').addEventListener('click', () => { zutaten = [{ name: '', teile: '', preis: '' }]; $('mname').value = ''; zeigeZutaten(0); fuelleVorrat(); rechne(); });
+  document.querySelectorAll('input[name="modus"]').forEach(r => r.addEventListener('change', () => { zeigeModus(); rechne(); }));
+  ['mname', 'cg', 'anzahl', 'fuell', 'zugabe', 'vg', 'kfuell', 'verpackung', 'vk'].forEach(id => $(id).addEventListener('input', rechne));
+  ['vz', 'mwst', 'mit-prozent'].forEach(id => $(id).addEventListener('change', rechne));
+  $('kalk').addEventListener('toggle', speichere);
+  document.querySelectorAll('.chip[data-g]').forEach(c => c.addEventListener('click', () => { $('cg').value = c.dataset.g; rechne(); }));
+  $('eingaben').addEventListener('submit', ev => ev.preventDefault());
+
+  $('kopieren').addEventListener('click', async () => {
+    const text = $('etikett').textContent; let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const ta = neu('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } ta.remove(); }
+    $('kopiert').textContent = ok ? 'Kopiert.' : 'Kopieren hat nicht geklappt, bitte von Hand markieren.';
+  });
+  $('drucken').addEventListener('click', () => { document.body.classList.add('druck'); window.print(); });
+  window.addEventListener('afterprint', () => document.body.classList.remove('druck'));
+
+  $('r-speichern').addEventListener('click', () => {
+    const name = $('mname').value.trim();
+    const inhalt = zutaten.filter(z => z.name.trim() || leseZahl(z.teile) > 0);
+    if (!name) { melde('Gib der Mischung oben zuerst einen Namen.', true); $('mname').focus(); return; }
+    if (!inhalt.length) { melde('Die Rezeptur ist noch leer.', true); return; }
+    const eintrag = { name, zutaten: inhalt.map(z => Object.assign({}, z)) };
+    const i = rezepte.findIndex(r => r.name.toLowerCase() === name.toLowerCase());
+    if (i >= 0) rezepte[i] = eintrag; else rezepte.push(eintrag);
+    rezepte.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const ok = speichereRezepte(); zeigeRezepte(rezepte.findIndex(r => r.name === name));
+    melde(ok ? '„' + name + '“ ' + (i >= 0 ? 'aktualisiert.' : 'gespeichert.') : 'Dieser Browser speichert gerade nicht. Nutze „Alle sichern“.', !ok);
+  });
+  $('r-laden').addEventListener('click', () => {
+    const r = rezepte[parseInt($('rezepte').value, 10)]; if (!r) return;
+    zutaten = r.zutaten.map(z => Object.assign({}, z)); $('mname').value = r.name;
+    zeigeZutaten(); fuelleVorrat(); rechne(); melde('„' + r.name + '“ geladen.');
+  });
+  $('r-loeschen').addEventListener('click', () => {
+    const i = parseInt($('rezepte').value, 10); const r = rezepte[i]; if (!r) return;
+    rezepte.splice(i, 1); speichereRezepte(); zeigeRezepte();
+    melde('„' + r.name + '“ gelöscht. ');
+    const zurueck = neu('button', 'knopf leise', 'Rückgängig'); zurueck.type = 'button';
+    zurueck.addEventListener('click', () => { rezepte.push(r); rezepte.sort((a, b) => a.name.localeCompare(b.name, 'de')); speichereRezepte(); zeigeRezepte(rezepte.indexOf(r)); melde('„' + r.name + '“ ist wieder da.'); });
+    $('r-meldung').appendChild(zurueck);
+  });
+  $('r-export').addEventListener('click', () => {
+    try {
+      const blob = new Blob([JSON.stringify({ version: 1, rezepte }, null, 2) + '\n'], { type: 'application/json' });
+      const a = neu('a'); a.href = URL.createObjectURL(blob); const d = new Date(), zz = n => String(n).padStart(2, '0'); a.download = 'rezepturen-' + d.getFullYear() + '-' + zz(d.getMonth() + 1) + '-' + zz(d.getDate()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      melde(rezepte.length + (rezepte.length === 1 ? ' Rezeptur' : ' Rezepturen') + ' gesichert. Die Datei liegt im Download-Ordner.');
+    } catch (e) { melde('Die Sicherung hat hier nicht geklappt.', true); }
+  });
+  $('r-import').addEventListener('click', () => $('r-datei').click());
+  $('r-datei').addEventListener('change', async () => {
+    const f = $('r-datei').files[0]; $('r-datei').value = ''; if (!f) return;
+    try {
+      const neuListe = pruefeRezepte(JSON.parse(await f.text()));
+      if (!neuListe.length) { melde('In der Datei stehen keine Rezepturen.', true); return; }
+      neuListe.forEach(n => { const i = rezepte.findIndex(r => r.name.toLowerCase() === n.name.toLowerCase()); if (i >= 0) rezepte[i] = n; else rezepte.push(n); });
+      rezepte.sort((a, b) => a.name.localeCompare(b.name, 'de')); speichereRezepte(); zeigeRezepte();
+      melde(neuListe.length + (neuListe.length === 1 ? ' Rezeptur' : ' Rezepturen') + ' aus der Datei übernommen.');
+    } catch (e) { melde('Die Datei ließ sich nicht lesen.', true); }
+  });
+})();
+</script>
+</body>
+</html>
